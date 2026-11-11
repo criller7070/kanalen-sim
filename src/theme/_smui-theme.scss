@@ -1,0 +1,25 @@
+@use 'sass:color';
+
+@use '@smui/common/theme/color-palette';
+
+// Kanalen – North Sea blue + "electric" green (light theme)
+@use '@smui/common/theme/index' as theme with (
+  $primary: #0b5c7a,
+  $secondary: #1d7f55,
+  $surface: #fff,
+  $background: #f4f7f8,
+  $error: color-palette.$red-800
+);
+
+html,
+body {
+  background-color: theme.$background;
+  color: theme.$on-surface;
+}
+
+a {
+  color: #0b5c7a;
+}
+a:visited {
+  color: color.scale(#0b5c7a, $lightness: -20%);
+}

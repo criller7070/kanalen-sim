@@ -1,0 +1,50 @@
+{
+  "name": "kanalen-sim",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Kanalen e-ferry simulator – DTU Innovation Pilot Group 15",
+  "scripts": {
+    "theme": "smui-theme compile static/smui.css -i src/theme && smui-theme compile static/smui-dark.css -i src/theme/dark",
+    "predev": "npm run theme",
+    "dev": "vite dev",
+    "prebuild": "npm run theme",
+    "build": "vite build",
+    "preview": "vite preview",
+    "prepare": "svelte-kit sync || echo ''",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "^3.0.10",
+    "@sveltejs/kit": "^2.70.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "sass": "^1.106.0",
+    "smui-theme": "^9.0.6",
+    "svelte": "^5.57.2",
+    "svelte-check": "^4.7.7",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5"
+  },
+  "dependencies": {
+    "@smui/banner": "^9.0.6",
+    "@smui/button": "^9.0.6",
+    "@smui/card": "^9.0.6",
+    "@smui/common": "^9.0.6",
+    "@smui/data-table": "^9.0.6",
+    "@smui/form-field": "^9.0.6",
+    "@smui/icon-button": "^9.0.6",
+    "@smui/segmented-button": "^9.0.6",
+    "@smui/select": "^9.0.6",
+    "@smui/slider": "^9.0.6",
+    "@smui/snackbar": "^9.0.6",
+    "@smui/switch": "^9.0.6",
+    "@smui/tab": "^9.0.6",
+    "@smui/tab-bar": "^9.0.6",
+    "@smui/textfield": "^9.0.6",
+    "@smui/tooltip": "^9.0.6",
+    "chart.js": "^4.5.1"
+  }
+}
