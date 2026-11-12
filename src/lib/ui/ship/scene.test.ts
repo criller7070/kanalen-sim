@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULTS } from '../../model/defaults';
 import { simulateDay, stateAt } from '../../model/day';
 import { scheduleRows } from '../../model/schedule';
-import { PLUGGED_IN, stillScene, stopMinutes } from './scene';
+import { currentRow, PLUGGED_IN, stillScene, stopMinutes } from './scene';
 
 describe('charging minutes for the charging callout', () => {
   const rows = scheduleRows(DEFAULTS, simulateDay(DEFAULTS));
@@ -46,4 +46,12 @@ describe('the still picture never shows charging the model does not', () => {
     expect(stillScene(live)).toMatchObject({ arm: 0 });
     expect(stillScene(live).flow).not.toBe('charge');
   });
+});
+
+describe('the current row of the departure schedule', () => {
+  const rows = scheduleRows(DEFAULTS, simulateDay(DEFAULTS));
+
+  it('08:45 belongs to the 08:00 round trip (back at 08:32, charging until 09:00)', () => expect(currentRow(rows, 525)).toBe(3));
+  it('before the first departure no row is current', () => expect(currentRow(rows, 300)).toBe(-1));
+  it('after the last departure the last row stays current through the night', () => expect(currentRow(rows, 1300)).toBe(14));
 });

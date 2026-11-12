@@ -1,5 +1,6 @@
 /** Number formatting used across the UI (English, thin thousands separators). */
-import type { ScheduleRow } from '../model/schedule';
+import { formatClock, type ScheduleRow } from '../model/schedule';
+import type { LiveState } from '../model/day';
 
 export function num(x: number, decimals = 0): string {
   if (!Number.isFinite(x)) return x > 0 ? '∞' : '–';
@@ -49,4 +50,62 @@ export function verdictLines(headline: string): { headline: string; limit: strin
   if (i < 0) return { headline, limit: '' };
   const rest = headline.slice(i + 2);
   return { headline: headline.slice(0, i), limit: rest.charAt(0).toUpperCase() + rest.slice(1) };
+}
+
+/**
+ * The departure schedule's charging cell (spec §6.3): "+101 kWh · 7 min" when the stop does not fill the
+ * battery, "+128 kWh · full after 9 of 27 min" when it does, and on the last row whether the night refills it.
+ */
+export function chargeCell(r: ScheduleRow): string {
+  if (r.overnight) {
+    return `Overnight at Thyborøn · ${r.fullAfter_min === null ? 'not full by morning' : 'refills'}`;
+  }
+  if (r.chargePower_kW <= 0) return 'No charging by day';
+  const added = `+${num(r.added_kWh)} kWh`;
+  return r.fullAfter_min === null
+    ? `${added} · ${num(r.available_min)} min`
+    : `${added} · full after ${num(r.fullAfter_min)} of ${num(r.available_min)} min`;
+}
+
+const PLACE = { thyboron: 'Thyborøn', agger: 'Agger' } as const;
+
+/**
+ * One moment of the day for the chart's tooltip (spec §4): "08:45 · Thyborøn · charging · 510 kWh · 81 %".
+ * A plug minute right before a Thyborøn departure is the connector coming out; any other is it going in.
+ */
+export function momentLine(live: LiveState, plugTime_min: number): string {
+  const place = live.quay ? PLACE[live.quay] : 'at sea';
+  let activity: string;
+  switch (live.kind) {
+    case 'sail':
+      activity = live.dir === 'out' ? 'sailing to Agger' : 'sailing to Thyborøn';
+      break;
+    case 'plug': {
+      const next = live.nextDeparture;
+      activity = next && next.quay === 'thyboron' && next.t - live.t <= plugTime_min + 1e-9 ? 'unplugging' : 'plugging in';
+      break;
+    }
+    case 'shore':
+      activity = 'charging';
+      break;
+    case 'night':
+      activity = 'charging overnight';
+      break;
+    case 'rest':
+      activity = 'moored';
+      break;
+    default:
+      activity = 'at the quay';
+  }
+  if (live.diesel_kW > 0) activity += ' on diesel';
+  return `${formatClock(live.t)} · ${place} · ${activity} · ${num(live.soc_kWh)} kWh · ${num(live.soc_pct)} %`;
+}
+
+/** "lowest 56 % at 08:32 and 17:32" over the chart: the lowest return to Thyborøn and when. */
+export function lowestLine(rows: readonly ScheduleRow[]): string {
+  const low = rows.filter((r) => r.lowest);
+  if (!low.length) return '';
+  const times = low.map((r) => formatClock(r.arriveThyboron));
+  const when = times.length <= 2 ? times.join(' and ') : `${times[0]} and ${times.length - 1} more`;
+  return `lowest ${num(low[0].socReturn_pct)} % at ${when}`;
 }

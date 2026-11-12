@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app } from '$lib/app/state.svelte';
-  import { num } from '$lib/app/format';
+  import { lowestLine, num } from '$lib/app/format';
   import { NM_M, UI_DAY_TYPES, WEATHER, type WeatherId } from '$lib/model/defaults';
   import Sheet from '../Sheet.svelte';
   import Verdict from '../Verdict.svelte';
@@ -10,9 +10,13 @@
   import { stillScene, stopMinutes } from '../ship/scene';
   import { stateAt } from '$lib/model/day';
   import { charging } from '$lib/model/charging';
+  import DayChart from '../DayChart.svelte';
+  import DepartureSchedule from '../DepartureSchedule.svelte';
 
-  /** The moment shown until the clock arrives (Task 10): 08:45, docked at Thyborøn and charging. */
-  const T = 525;
+  /** The moment shown: 08:45 by default, docked at Thyborøn and charging. The chart and the schedule pick it. */
+  let now = $state(525);
+  /** The bottom band's middle panel. */
+  let panel = $state<'chart' | 'schedule'>('chart');
 
   /** Short forms of the sources in `WEATHER`, to fit the notes strip. */
   const WEATHER_NOTE: Record<WeatherId, string> = {
@@ -25,8 +29,8 @@
   const dayLabel = $derived(UI_DAY_TYPES.find((d) => d.id === b.dayType)?.label.toLowerCase() ?? '');
   const subtitle = $derived(`Thyborøn – Agger · ${dayLabel}, ${WEATHER[b.weather].label.toLowerCase()} · your scenario`);
 
-  const live = $derived(stateAt(app.dayB, T));
-  const minutes = $derived(stopMinutes(app.rowsB, T));
+  const live = $derived(stateAt(app.dayB, now));
+  const minutes = $derived(stopMinutes(app.rowsB, now));
   /** Timetable warnings sit under the verdict; the rest are drawn where they belong on the ship. */
   const verdictNotes = $derived(app.warningsB.filter((x) => x.id === 'late' || x.id === 'speed-cap'));
 
@@ -73,12 +77,21 @@
         <!-- The key plan map goes here (Task 11). -->
         <div class="slot map"></div>
       </section>
-      <section aria-labelledby="battery-h">
+      <section aria-label="Battery over the day and departure schedule">
         <div class="cap">
-          <h2 id="battery-h" class="lbl">Battery over the day</h2>
+          <div class="switch" role="group" aria-label="Show">
+            <button type="button" class="lbl" aria-pressed={panel === 'chart'} onclick={() => (panel = 'chart')}>Battery over the day</button>
+            <button type="button" class="lbl" aria-pressed={panel === 'schedule'} onclick={() => (panel = 'schedule')}>Departure schedule</button>
+          </div>
+          <span>{lowestLine(app.rowsB)}</span>
         </div>
-        <!-- The battery chart and the departure schedule go here (Task 9). -->
-        <div class="slot"></div>
+        <div class="slot">
+          {#if panel === 'chart'}
+            <DayChart day={app.dayB} rows={app.rowsB} p={b} {now} onpick={(t) => (now = t)} />
+          {:else}
+            <DepartureSchedule rows={app.rowsB} {now} onpick={(t) => (now = t)} />
+          {/if}
+        </div>
       </section>
       <section aria-label="Your choices">
         <TitleBlock />
@@ -168,6 +181,33 @@
     font-size: 0.8125rem;
     color: var(--ink-2);
     white-space: nowrap;
+  }
+
+  .switch {
+    display: flex;
+    gap: 0.875rem;
+  }
+
+  .switch button {
+    margin: 0;
+    padding: 0 0 0.125rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    font-size: 0.875rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: color var(--motion), border-color var(--motion);
+  }
+
+  .switch button[aria-pressed='true'] {
+    color: var(--ink);
+    border-bottom-color: var(--ink);
+  }
+
+  .switch button:hover:not([aria-pressed='true']) {
+    color: var(--ink);
   }
 
   .slot {

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from '$lib/app/state.svelte';
   import { dayFacts, num } from '$lib/app/format';
+  import { download, scheduleCsv } from '$lib/app/csv';
   import { CHARGER_RANGE, MODULE_RANGE, SPEED_RANGE, UI_DAY_TYPES, WEATHER, WEATHER_IDS } from '$lib/model/defaults';
 
   const b = $derived(app.b);
@@ -11,6 +12,11 @@
 
   let copied = $state(false);
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** The departure schedule of your scenario, named after its controls. */
+  function exportCsv() {
+    download(`kanalen-${b.dayType}-${b.weather}-${b.batteryModules}-modules-${b.charger_kW}kW-${num(b.cruiseSpeed_kn, 1)}kn.csv`, scheduleCsv(app.rowsB));
+  }
 
   async function share() {
     try {
@@ -31,8 +37,7 @@
       <div class="tools">
         <button type="button" class="link" onclick={() => app.reset()}>Reset</button>
         <button type="button" class="link" onclick={share}>{copied ? 'Link copied' : 'Share link'}</button>
-        <!-- Wired to the departure schedule's CSV in Task 9. -->
-        <button type="button" class="link" disabled title="Comes with the departure schedule">Export CSV</button>
+        <button type="button" class="link" onclick={exportCsv} title="The departure schedule as a spreadsheet file">Export CSV</button>
         <button type="button" class="toggle" aria-pressed={app.compare} onclick={() => app.toggleCompare()}><i></i>Compare with Today</button>
       </div>
     </div>

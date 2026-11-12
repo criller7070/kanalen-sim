@@ -44,3 +44,13 @@ export function stopMinutes(rows: readonly ScheduleRow[], t: number): { now: num
   const rush = rows.filter((r) => r.rush && !r.overnight).map((r) => r.available_min);
   return { now, rush: rush.length ? Math.min(...rush) : null };
 }
+
+/**
+ * The schedule row the moment `t` belongs to: the round trip that has departed and whose charging stop runs
+ * until the next departure. -1 before the first departure; the last row through the night.
+ */
+export function currentRow(rows: readonly ScheduleRow[], t: number): number {
+  let i = -1;
+  while (i + 1 < rows.length && rows[i + 1].departThyboron <= t) i++;
+  return i;
+}
