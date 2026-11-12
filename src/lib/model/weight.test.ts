@@ -1,47 +1,53 @@
 import { describe, expect, it } from 'vitest';
-import { applyScenario, DEFAULTS } from './defaults';
+import { applyScenario, DEFAULTS, withModules } from './defaults';
 import { weight } from './weight';
 
-// rewritten in Task 2
-describe.skip('weight & draught', () => {
-  it("today's battery weighs 156 kWh × 13 kg/kWh × 1.4 = 2.84 t installed", () => {
-    expect(weight(DEFAULTS).todayBattery_t).toBeCloseTo(2.8392, 4);
+describe('weight & draught', () => {
+  it("today's battery: 24 × 93 kg × 1.4 = 3.1248 t installed", () => {
+    expect(weight(DEFAULTS).todayBattery_t).toBeCloseTo(3.1248, 4);
   });
 
-  it('630 kWh Dolphin Power: 6.94 t installed, 4.10 t more than today → 0.82 cm deeper at 5 t/cm', () => {
+  it('96 modules: 6.2496 t new, +3.1248 t, +0.625 cm → 2.2062 m', () => {
     const w = weight(DEFAULTS);
-    expect(w.newBattery_t).toBeCloseTo(6.9413, 4);
-    expect(w.added_t).toBeCloseTo(4.1021, 4);
-    expect(w.extraDraught_cm).toBeCloseTo(0.8204, 4);
+    expect(w.newBattery_t).toBeCloseTo(6.2496, 4);
+    expect(w.added_t).toBeCloseTo(3.1248, 4);
+    expect(w.extraDraught_cm).toBeCloseTo(0.625, 3);
+    expect(w.newDraught_m).toBeCloseTo(2.2062, 4);
+    expect(w.withinWeight).toBe(true);
+    expect(w.withinDraught).toBe(true);
   });
 
-  it('the new draught 2.108 m stays inside the 2.4 m the route allows, with 29 cm to spare', () => {
+  it('80 → +2.083 t; 120 → +4.687 t, both inside 6 t', () => {
+    expect(weight(withModules(DEFAULTS, 80)).added_t).toBeCloseTo(2.0832, 3);
+    const w = weight(withModules(DEFAULTS, 120));
+    expect(w.added_t).toBeCloseTo(4.6872, 3);
+    expect(w.withinWeight).toBe(true);
+  });
+
+  it('the 6 t limit is first broken at 141 modules', () => {
+    expect(weight(withModules(DEFAULTS, 140)).withinWeight).toBe(true);
+    expect(weight(withModules(DEFAULTS, 141)).withinWeight).toBe(false);
+  });
+
+  it('Today adds nothing', () => {
+    expect(weight(applyScenario(DEFAULTS, 'today')).added_t).toBeCloseTo(0, 9);
+  });
+
+  it('96 modules leave 6 − 3.12 = 2.88 t of weight margin and 19.4 cm of draught margin', () => {
     const w = weight(DEFAULTS);
-    expect(w.newDraught_m).toBeCloseTo(2.1082, 4);
-    expect(w.withinLimit).toBe(true);
-    expect(w.margin_cm).toBeCloseTo(29.18, 2);
+    expect(w.weightMargin_t).toBeCloseTo(2.8752, 4);
+    expect(w.draughtMargin_cm).toBeCloseTo(19.38, 2);
   });
 
-  it('the added weight is 2.6 % of the 160 t payload', () => {
-    expect(weight(DEFAULTS).pctOfPayload).toBeCloseTo(2.564, 3);
+  it('the added weight is 1.95 % of the 160 t payload', () => {
+    expect(weight(DEFAULTS).pctOfPayload).toBeCloseTo(1.953, 3);
   });
 
-  it('840 kWh adds 6.42 t → 1.28 cm', () => {
-    const w = weight(applyScenario(DEFAULTS, 'solution-840'));
-    expect(w.added_t).toBeCloseTo(6.4159, 4);
-    expect(w.extraDraught_cm).toBeCloseTo(1.2832, 4);
-  });
-
-  it("today's ferry adds nothing", () => {
-    const w = weight(applyScenario(DEFAULTS, 'today'));
-    expect(w.added_t).toBeCloseTo(0, 9);
-    expect(w.extraDraught_cm).toBeCloseTo(0, 9);
-  });
-
-  it('a battery heavy enough to pass 2.4 m is flagged', () => {
-    const w = weight({ ...DEFAULTS, batteryCapacity_kWh: 20_000, kgPerKWh: 13 });
+  it('a battery heavy enough to pass 2.40 m breaks the draught limit but is flagged separately from weight', () => {
+    const w = weight({ ...DEFAULTS, draught_m: 2.39, tpc_tPerCm: 1 });
     expect(w.newDraught_m).toBeGreaterThan(2.4);
-    expect(w.withinLimit).toBe(false);
-    expect(w.margin_cm).toBeLessThan(0);
+    expect(w.withinDraught).toBe(false);
+    expect(w.draughtMargin_cm).toBeLessThan(0);
+    expect(w.withinWeight).toBe(true);
   });
 });

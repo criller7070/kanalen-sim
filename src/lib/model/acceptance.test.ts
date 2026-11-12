@@ -7,6 +7,7 @@ import { applyScenario, DEFAULTS, withModules, withWeather, type Params } from '
 import { crossing, propulsionPower_kW } from './sailing';
 import { simulateDay } from './day';
 import { simulateYear } from './year';
+import { weight } from './weight';
 
 const within = (a: number, t: number, tol: number) => {
   expect(a).toBeGreaterThanOrEqual(t - tol);
@@ -55,5 +56,19 @@ describe('acceptance (spec §7.6)', () => {
     within(y(80), 0.982, 0.003);
     within(y(96), 0.994, 0.003);
     within(y(120), 1, 1e-9);
+  });
+  it('7. weight: today 3.125 t; 96 modules +3.12 t, +0.62 cm, 2.206 m; 80 → +2.08 t; 120 → +4.69 t; 6 t limit first broken above 140', () => {
+    within(weight(DEFAULTS).todayBattery_t, 3.125, 0.001);
+    const w = weight(DEFAULTS);
+    within(w.newBattery_t, 6.25, 0.001);
+    within(w.added_t, 3.12, 0.02);
+    within(w.extraDraught_cm, 0.62, 0.01);
+    within(w.newDraught_m, 2.206, 0.001);
+    within(weight(mods(80)).added_t, 2.08, 0.01);
+    const w120 = weight(mods(120));
+    within(w120.added_t, 4.69, 0.01);
+    expect(w120.withinWeight).toBe(true);
+    expect(weight(mods(140)).withinWeight).toBe(true);
+    expect(weight(mods(141)).withinWeight).toBe(false);
   });
 });
