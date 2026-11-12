@@ -1,6 +1,8 @@
 /** Number formatting used across the UI (English, thin thousands separators). */
 import { formatClock, type ScheduleRow } from '../model/schedule';
 import type { LiveState } from '../model/day';
+import type { Economy, Investment } from '../model/economy';
+import type { Params } from '../model/defaults';
 
 export function num(x: number, decimals = 0): string {
   if (!Number.isFinite(x)) return x > 0 ? '∞' : '–';
@@ -114,4 +116,76 @@ export function lowestLine(rows: readonly ScheduleRow[]): string {
   const times = low.map((r) => formatClock(r.arriveThyboron));
   const when = times.length <= 2 ? times.join(' and ') : `${times[0]} and ${times.length - 1} more`;
   return `lowest ${num(low[0].socReturn_pct)} % at ${when}`;
+}
+
+/** One labelled figure on the Economy sheet. `known` is false when the value reads "Unknown – …". */
+export interface Figure {
+  label: string;
+  value: string;
+  known: boolean;
+}
+
+const figure = (label: string, x: number | null, f: (n: number) => string, reason: string): Figure => ({
+  label,
+  value: fmtMaybe(x, f, reason),
+  known: x !== null && Number.isFinite(x)
+});
+
+/** What a business-case figure is waiting for: "needs battery and diesel price", or just one of them. */
+function needs(e: Economy): string {
+  const names = e.unknown.map((u) => (u === 'battery price' ? 'battery' : 'diesel'));
+  return `needs ${names.length ? names.join(' and ') : 'battery and diesel'} price`;
+}
+
+/**
+ * The business case (spec §9): each figure, or "Unknown – needs battery and diesel price" while a price is missing.
+ * A scenario that saves nothing has an infinite payback, which reads "Does not pay back", never a number.
+ */
+export function businessCase(e: Economy): Figure[] {
+  const why = needs(e);
+  const payback: Figure =
+    e.payback_years === Infinity ? { label: 'Payback', value: 'Does not pay back', known: true } : figure('Payback', e.payback_years, (y) => `${num(y, 1)} years`, why);
+  return [
+    figure('Total investment', e.investment.total_kr, kr, why),
+    figure('Net investment, after grant', e.investment.net_kr, kr, why),
+    figure('Net yearly saving', e.netYearlySaving_kr, kr, why),
+    payback,
+    figure('Loan payment a year', e.loanPayment_kr, kr, why),
+    figure('Net yearly cost while the loan runs', e.netYearlyCost_kr, kr, why),
+    figure('Cost per car crossing', e.perCar_kr, kr, why)
+  ];
+}
+
+/** What the sheet can say without either price: litres, CO₂, grid energy, electricity, and the charging side's investment. */
+export function knownFigures(e: Economy): Figure[] {
+  const known = (label: string, value: string): Figure => ({ label, value, known: true });
+  return [
+    known('Diesel saved a year', `${num(e.dieselAvoided_L)} l`),
+    known('CO₂ saved a year', `${num(e.co2Saved_t)} t`),
+    known('Electricity from the grid', `${num(e.grid_MWh)} MWh a year`),
+    known('Electricity cost', `${kr(e.electricity_kr)} a year`),
+    known('Investment excluding the battery', kr(e.investment.excludingBattery_kr))
+  ];
+}
+
+/** The investment lines (v2 assumptions) with the battery first, which stays unknown without its price. */
+export function investmentItems(inv: Investment): Figure[] {
+  const item = (label: string, x: number): Figure => ({ label, value: kr(x), known: true });
+  return [
+    figure('Battery', inv.battery_kr, kr, 'battery price'),
+    item('Ship integration', inv.shipIntegration_kr),
+    item('DC/DC converter', inv.dcdc_kr),
+    item('Onboard receiver', inv.receiver_kr),
+    item('Connector tower and shore charger', inv.shoreCharger_kr),
+    item('Grid connection', inv.gridConnection_kr),
+    item('Transformer', inv.transformer_kr),
+    item('Cable to the tower', inv.cable_kr)
+  ];
+}
+
+/** The two prices the group does not have yet, each "Unknown – not yet obtained" until `defaults.ts` holds a number. */
+export function priceRows(p: Params): Figure[] {
+  const euro = (v: number) => `€${num(v, v % 1 ? 2 : 0)} per kWh`;
+  const perLitre = (v: number) => `${num(v, v % 1 ? 2 : 0)} kr per litre`;
+  return [figure('Battery price', p.batteryPrice_eurPerKWh, euro, 'not yet obtained'), figure('Diesel price the operator pays', p.dieselPrice_krPerL, perLitre, 'not yet obtained')];
 }

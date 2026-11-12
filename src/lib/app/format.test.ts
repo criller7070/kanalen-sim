@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { applyScenario, DEFAULTS, type Params } from '../model/defaults';
 import { simulateDay } from '../model/day';
 import { scheduleRows } from '../model/schedule';
-import { chargeCell, dayFacts, fmtMaybe, kr, lowestLine, momentLine, momentParts, num, verdictLines } from './format';
+import { businessCase, chargeCell, dayFacts, fmtMaybe, investmentItems, kr, knownFigures, lowestLine, momentLine, momentParts, num, priceRows, verdictLines } from './format';
+import { economy } from '../model/economy';
+import { simulateYear } from '../model/year';
 import { stateAt } from '../model/day';
 
 describe('format', () => {
@@ -94,4 +96,59 @@ describe('the lowest-battery line over the chart', () => {
     expect(lowestLine(rows.map((r) => ({ ...r, lowest: true, socReturn_pct: 10 })))).toBe('lowest 10 % at 06:32 and 14 more');
   });
   it('no rows, no line', () => expect(lowestLine([])).toBe(''));
+});
+
+describe('the Economy sheet figures', () => {
+  const unknown = economy(DEFAULTS, simulateYear(DEFAULTS).electricShare);
+  const priced = economy({ ...DEFAULTS, batteryPrice_eurPerKWh: 700, dieselPrice_krPerL: 8 }, simulateYear(DEFAULTS).electricShare);
+
+  it('every displayed business-case figure formats to Unknown with unknown prices', () => {
+    const rows = businessCase(unknown);
+    expect(rows.length).toBeGreaterThanOrEqual(5);
+    for (const r of rows) {
+      expect(r.value, r.label).toMatch(/^Unknown – needs battery and diesel price$/);
+      expect(r.known).toBe(false);
+    }
+  });
+
+  it('names only the price that is missing', () => {
+    const rows = businessCase(economy({ ...DEFAULTS, batteryPrice_eurPerKWh: 700 }, 1));
+    const shown = rows.filter((r) => !r.known);
+    expect(shown.length).toBeGreaterThan(0);
+    for (const r of shown) expect(r.value).toBe('Unknown – needs diesel price');
+  });
+
+  it('shows the figures once both prices are known, and never NaN, null or ∞', () => {
+    for (const r of businessCase(priced)) {
+      expect(r.known, r.label).toBe(true);
+      expect(r.value, r.label).not.toMatch(/NaN|null|∞|Unknown/);
+    }
+  });
+
+  it('a scenario that saves nothing reads "Does not pay back", not a number', () => {
+    const none = businessCase({ ...priced, payback_years: Infinity });
+    expect(none.find((r) => r.label === 'Payback')).toMatchObject({ value: 'Does not pay back', known: true });
+  });
+
+  it('what we know still shows with unknown prices: litres, CO₂, grid MWh, electricity, the investment excluding the battery', () => {
+    const rows = knownFigures(unknown);
+    expect(rows.map((r) => r.label)).toEqual(['Diesel saved a year', 'CO₂ saved a year', 'Electricity from the grid', 'Electricity cost', 'Investment excluding the battery']);
+    for (const r of rows) expect(r.value, r.label).not.toMatch(/NaN|null|∞|Unknown/);
+    expect(rows[0].value).toMatch(/^16[0-9],[0-9]{3} l$/);
+    expect(rows[4].value).toBe('13.48 mio. kr');
+  });
+
+  it('the investment items put the unknown battery first as Unknown, and the rest as v2 numbers', () => {
+    const items = investmentItems(unknown.investment);
+    expect(items[0]).toEqual({ label: 'Battery', value: 'Unknown – battery price', known: false });
+    expect(items.slice(1).every((r) => r.known)).toBe(true);
+    expect(items.map((r) => r.label)).toContain('Ship integration');
+  });
+
+  it('unknown prices read "Unknown – not yet obtained" and a known one reads its number', () => {
+    expect(priceRows(DEFAULTS).map((r) => r.value)).toEqual(['Unknown – not yet obtained', 'Unknown – not yet obtained']);
+    const [battery, diesel] = priceRows({ ...DEFAULTS, batteryPrice_eurPerKWh: 700, dieselPrice_krPerL: 8 });
+    expect(battery.value).toBe('€700 per kWh');
+    expect(diesel.value).toBe('8 kr per litre');
+  });
 });

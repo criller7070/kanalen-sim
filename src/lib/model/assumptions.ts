@@ -263,3 +263,43 @@ export const ASSUMPTIONS: Assumption[] = [
     status: 'source'
   }
 ];
+
+export interface Supplier {
+  name: string;
+  /** What the product is for; the Zinus towers are connectors, the power comes from a cabinet. */
+  role: string;
+  facts: string[];
+  /** Printed price: never a number we invented. */
+  price: string;
+  source: string;
+}
+
+/** The charging equipment the group has looked at (spec §9). Read-only facts for the Economy and Assumptions sheets. */
+export const SUPPLIERS: Supplier[] = [
+  {
+    name: ZPP800.name,
+    role: 'Autonomous connector tower: connects the ship to the charger, does not supply the power',
+    facts: [
+      '9.5 m tower',
+      `DC up to ${ZPP800.dcMax_V} V and ${ZPP800.dcContinuous_A} A continuous`,
+      `Connects in ${ZPP800.connectMin_s}–${ZPP800.connectMax_s} s`,
+      'Needs the SWC200 unit on board'
+    ],
+    price: 'Not published',
+    source: 'Zinus ZPP800 product sheet'
+  },
+  {
+    name: 'Zinus ZPP500MCS',
+    role: 'Semi-automatic connector tower with two MCS plugs, does not supply the power',
+    facts: ['1500 V', '2 × 1500 A'],
+    price: "About 1.2 M kr (group's note)",
+    source: "The group's note"
+  },
+  {
+    name: 'Alpitronic HYC1000',
+    role: 'Power cabinet: supplies the 1 MW that a Zinus tower connects to the ship',
+    facts: ['1 MW', '150–1000 V DC'],
+    price: 'Unknown – not yet obtained',
+    source: 'Alpitronic datasheet, via the group'
+  }
+];

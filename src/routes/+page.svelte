@@ -8,6 +8,7 @@
   import TheDay from '$lib/ui/sheets/TheDay.svelte';
   import Route from '$lib/ui/sheets/Route.svelte';
   import WhatIf from '$lib/ui/sheets/WhatIf.svelte';
+  import Economy from '$lib/ui/sheets/Economy.svelte';
 
   let ready = $state(false);
 
@@ -59,7 +60,9 @@
   <Route />
 {:else if app.sheet === 'whatif'}
   <WhatIf />
+{:else if app.sheet === 'economy'}
+  <Economy />
 {:else}
-  <!-- Filled in by Tasks 15–16. -->
+  <!-- Filled in by Task 16. -->
   <Sheet title={label}><div></div></Sheet>
 {/if}

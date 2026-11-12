@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASSUMPTIONS } from './assumptions';
+import { ASSUMPTIONS, SUPPLIERS } from './assumptions';
 
 const byKey = (key: string) => ASSUMPTIONS.find((a) => a.key === key);
 
@@ -52,5 +52,27 @@ describe('assumptions', () => {
   it('only the assumptions say who to confirm them with', () => {
     for (const a of ASSUMPTIONS) if (a.confirmWith) expect(['assumption', 'unknown']).toContain(a.status);
     expect(byKey('installFactor')!.confirmWith).toBeDefined();
+  });
+});
+
+describe('supplier facts', () => {
+  it('lists the Zinus ZPP800, the Zinus ZPP500MCS and the Alpitronic HYC1000', () => {
+    expect(SUPPLIERS.map((x) => x.name)).toEqual(['Zinus ZPP800', 'Zinus ZPP500MCS', 'Alpitronic HYC1000']);
+  });
+
+  it('prices: ZPP800 not published, ZPP500MCS the group note, HYC1000 unknown — never a number we invented', () => {
+    const [zpp800, zpp500, hyc] = SUPPLIERS;
+    expect(zpp800.price).toBe('Not published');
+    expect(zpp500.price).toMatch(/1\.2 M kr.*group's note/);
+    expect(hyc.price).toMatch(/^Unknown/);
+  });
+
+  it('the ZPP800 facts come from defaults.ts: 1500 V, 5520 A, 20–45 s', () => {
+    expect(SUPPLIERS[0].facts.join(' ')).toMatch(/1500 V.*5520 A.*20–45 s/);
+  });
+
+  it('says the towers are connectors and the cabinet supplies the power', () => {
+    expect(SUPPLIERS[2].role).toMatch(/power/i);
+    expect(SUPPLIERS[0].role).toMatch(/connector/i);
   });
 });
