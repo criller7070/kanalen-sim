@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { app } from '$lib/app/state.svelte';
-  import { clock, dayKey, dayWindow, parseTime } from '$lib/app/clock.svelte';
+  import { clock, dayWindow } from '$lib/app/clock.svelte';
   import { lowestLine, momentParts, num } from '$lib/app/format';
   import { NM_M, UI_DAY_TYPES, WEATHER, type WeatherId } from '$lib/model/defaults';
   import Sheet from '../Sheet.svelte';
@@ -41,27 +40,6 @@
   const minutes = $derived(stopMinutes(app.rowsB, clock.t));
   const moment = $derived(momentParts(live, b.plugTime_min));
 
-  // The one animation loop, while playing.
-  $effect(() => {
-    if (clock.playing) return clock.run(() => win);
-  });
-
-  // A time in the address (?t=06:06) opens the day at that minute.
-  onMount(() => {
-    const t = parseTime(new URLSearchParams(location.search).get('t'));
-    if (t !== null) clock.seek(t);
-  });
-
-  function onkey(e: KeyboardEvent) {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const el = e.target instanceof Element ? e.target : null;
-    const on = el?.closest('input, select, textarea, [role="slider"], [contenteditable]') ? 'field' : el?.closest('button, a') ? 'button' : 'other';
-    const k = dayKey(e.key, on);
-    if (k === null) return;
-    e.preventDefault();
-    if (k === 'toggle') clock.toggle();
-    else clock.jump(k, win);
-  }
   /** Timetable warnings sit under the verdict; the rest are drawn where they belong on the ship. */
   const verdictNotes = $derived(app.warningsB.filter((x) => x.id === 'late' || x.id === 'speed-cap'));
 
@@ -71,8 +49,6 @@
     { n: 3, text: 'Hull after OSK-ShipTech GA rev F' }
   ]);
 </script>
-
-<svelte:window onkeydown={onkey} />
 
 <Sheet title="A day on battery" {subtitle}>
   {#snippet aside()}
