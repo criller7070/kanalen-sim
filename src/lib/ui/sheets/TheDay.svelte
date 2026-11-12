@@ -1,20 +1,21 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { app } from '$lib/app/state.svelte';
-  import { lowestLine, num } from '$lib/app/format';
+  import { clock, dayKey, dayWindow, parseTime } from '$lib/app/clock.svelte';
+  import { lowestLine, momentParts, num } from '$lib/app/format';
   import { NM_M, UI_DAY_TYPES, WEATHER, type WeatherId } from '$lib/model/defaults';
   import Sheet from '../Sheet.svelte';
   import Verdict from '../Verdict.svelte';
   import TitleBlock from '../TitleBlock.svelte';
   import Notes, { type Note } from '../Notes.svelte';
   import ShipProfile from '../ship/ShipProfile.svelte';
-  import { stillScene, stopMinutes } from '../ship/scene';
+  import PlayBar from '../PlayBar.svelte';
+  import { sceneAt, stopMinutes, stopSpan } from '../ship/scene';
   import { stateAt } from '$lib/model/day';
   import { charging } from '$lib/model/charging';
   import DayChart from '../DayChart.svelte';
   import DepartureSchedule from '../DepartureSchedule.svelte';
 
-  /** The moment shown: 08:45 by default, docked at Thyborøn and charging. The chart and the schedule pick it. */
-  let now = $state(525);
   /** The bottom band's middle panel. */
   let panel = $state<'chart' | 'schedule'>('chart');
 
@@ -29,8 +30,34 @@
   const dayLabel = $derived(UI_DAY_TYPES.find((d) => d.id === b.dayType)?.label.toLowerCase() ?? '');
   const subtitle = $derived(`Thyborøn – Agger · ${dayLabel}, ${WEATHER[b.weather].label.toLowerCase()} · your scenario`);
 
-  const live = $derived(stateAt(app.dayB, now));
-  const minutes = $derived(stopMinutes(app.rowsB, now));
+  // Everything that moves reads the model's timeline at the clock's minute, so the picture never lies (rule 4).
+  const win = $derived(dayWindow(app.dayB));
+  const live = $derived(stateAt(app.dayB, clock.t));
+  const scene = $derived(sceneAt(live, stopSpan(app.dayB, clock.t)));
+  const minutes = $derived(stopMinutes(app.rowsB, clock.t));
+  const moment = $derived(momentParts(live, b.plugTime_min));
+
+  // The one animation loop, while playing.
+  $effect(() => {
+    if (clock.playing) return clock.run(() => win);
+  });
+
+  // A time in the address (?t=06:06) opens the day at that minute.
+  onMount(() => {
+    const t = parseTime(new URLSearchParams(location.search).get('t'));
+    if (t !== null) clock.seek(t);
+  });
+
+  function onkey(e: KeyboardEvent) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const el = e.target instanceof Element ? e.target : null;
+    const on = el?.closest('input, select, textarea, [role="slider"], [contenteditable]') ? 'field' : el?.closest('button, a') ? 'button' : 'other';
+    const k = dayKey(e.key, on);
+    if (k === null) return;
+    e.preventDefault();
+    if (k === 'toggle') clock.toggle();
+    else clock.jump(k, win);
+  }
   /** Timetable warnings sit under the verdict; the rest are drawn where they belong on the ship. */
   const verdictNotes = $derived(app.warningsB.filter((x) => x.id === 'late' || x.id === 'speed-cap'));
 
@@ -40,6 +67,8 @@
     { n: 3, text: 'Hull after OSK-ShipTech GA rev F' }
   ]);
 </script>
+
+<svelte:window onkeydown={onkey} />
 
 <Sheet title="A day on battery" {subtitle}>
   {#snippet aside()}
@@ -52,11 +81,14 @@
         {live}
         p={b}
         w={app.weightB}
-        scene={stillScene(live)}
+        {scene}
         charge_kW={charging(b).power_kW}
         stopMinutes={minutes}
         warnings={app.warningsB}
       />
+      <div class="playbar">
+        <PlayBar {clock} window={win} caption="{moment.place} · {moment.activity}" />
+      </div>
       {#if verdictNotes.length}
         <ul class="verdict-notes" aria-label="Warnings">
           {#each verdictNotes as n (n.id)}
@@ -87,9 +119,9 @@
         </div>
         <div class="slot">
           {#if panel === 'chart'}
-            <DayChart day={app.dayB} rows={app.rowsB} p={b} {now} onpick={(t) => (now = t)} />
+            <DayChart day={app.dayB} rows={app.rowsB} p={b} now={clock.t} onpick={(t) => clock.seek(t)} />
           {:else}
-            <DepartureSchedule rows={app.rowsB} {now} onpick={(t) => (now = t)} />
+            <DepartureSchedule rows={app.rowsB} now={clock.t} onpick={(t) => clock.seek(t)} />
           {/if}
         </div>
       </section>
@@ -116,6 +148,13 @@
   .drawing {
     position: relative;
     min-height: 0;
+  }
+
+  .playbar {
+    position: absolute;
+    top: 0.5rem;
+    left: 1.625rem;
+    z-index: 1;
   }
 
   .verdict-notes {

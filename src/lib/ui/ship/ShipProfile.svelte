@@ -3,7 +3,9 @@
    * Kanalen's side profile at Thyborøn, after the reference render (`reference-ga.html`, function `ga`): quay,
    * 10 kV feed and transformer, the ZPP800 tower and arm, the hull with its two battery rooms (frames 22–24.5 and
    * 47.5–50), cars, ramps, wheelhouse and thrusters. Three callouts (charging, battery rooms and weight, draught)
-   * and Detail B read the live model; the scene (arm, flows, cars) comes from `scene.ts`.
+   * and Detail B read the live model; the scene (arm, flows, cars, propellers) comes from `scene.ts`.
+   * Sailing: the Thyborøn quay recedes with the ferry's position on the route and the wave marks drift past,
+   * both read from `live.position`, so the picture moves only as the model does.
    */
   import { num } from '$lib/app/format';
   import { charging } from '$lib/model/charging';
@@ -44,6 +46,16 @@
   const BAR_W = 220;
 
   const tip = $derived(armTip(scene.arm));
+  /** Units the quay slides out to the left per unit of route position: gone about a sixth of the way across. */
+  const QUAY_RECEDE = 1600;
+  const quayShift = $derived(-Math.min(1, live.position) * QUAY_RECEDE);
+  /** Wave marks drift past as the ferry moves (one 80-unit repeat every 1/30 of the route). */
+  const waveShift = $derived(-((live.position * 2400) % 80));
+  const waveFrom = $derived(Math.max(-150, 78 + quayShift));
+  const awayFromThyboron = $derived(live.position > 0 || live.quay === 'agger');
+  const motion = $derived(
+    `--flow-w:${(1.75 + 2.25 * scene.flowStrength).toFixed(2)};--flow-dur:${(1.6 - scene.flowStrength).toFixed(2)}s;--prop-dur:${(0.6 / (0.2 + scene.propeller)).toFixed(2)}s`
+  );
   const sink = $derived(waterlineShift(w.extraDraught_cm, UNITS_PER_METRE));
   /** The 2.40 m limit on the magnified scale: (limit − today's draught) at the same ×10. */
   const limitRise = $derived(waterlineShift((p.maxDraught_m - p.draught_m) * 100, UNITS_PER_METRE));
@@ -88,9 +100,15 @@
   </g>
 {/snippet}
 
-<svg class="profile" viewBox="-150 -96 1360 348" preserveAspectRatio="xMidYMax meet" role="img" aria-labelledby="{id}-title">
+<svg class="profile" viewBox="-150 -96 1360 348" preserveAspectRatio="xMidYMax meet" role="img" aria-labelledby="{id}-title" style={motion}>
   <title id="{id}-title">
-    Side profile of Kanalen at Thyborøn: charging at {num(charge_kW)} kW, battery {num(live.soc_pct)} % charged, draught {num(w.newDraught_m, 3)} m.
+    Side profile of Kanalen{live.quay === 'thyboron' ? ' at Thyborøn' : live.quay === 'agger' ? ' at Agger' : ', sailing'}: {scene.flow === 'charge'
+      ? `charging at ${num(live.shore_kW)} kW`
+      : scene.flow === 'diesel'
+        ? 'running on the diesel generators'
+        : scene.flow === 'battery'
+          ? 'sailing on battery'
+          : 'not charging'}, battery {num(live.soc_pct)} % charged, draught {num(w.newDraught_m, 3)} m.
   </title>
   <defs>
     <pattern id={hatch} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -102,13 +120,23 @@
     <marker id={dot} viewBox="0 0 6 6" refX="3" refY="3" markerWidth="6" markerHeight="6">
       <circle cx="3" cy="3" r="2.2" fill="var(--ink)" />
     </marker>
+    <!-- Waves only in open water: right of the quay (wherever it has receded to), left of the draught callout. -->
+    <clipPath id="{id}-waves"><rect x={waveFrom} y={WATERLINE_Y + 2} width={930 - waveFrom} height="88" /></clipPath>
   </defs>
 
-  <!-- Water -->
+  <!-- Water, with wave marks that drift past while sailing -->
   <rect x="-150" y={WATERLINE_Y} width="1360" height="90" fill="var(--sea-tint)" />
   <line x1="-150" y1={WATERLINE_Y} x2="1210" y2={WATERLINE_Y} class="sea" />
+  <g clip-path="url(#{id}-waves)">
+    <g class="waves" transform="translate({waveShift},0)">
+      {#each Array(15) as _, i (i)}
+        <path d="M{-150 + i * 80} 236 h18 M{-110 + i * 80} 249 h12" />
+      {/each}
+    </g>
+  </g>
 
-  <!-- Quay at Thyborøn, 10 kV feed and transformer -->
+  <!-- Thyborøn: quay, 10 kV feed, transformer, tower and arm; it recedes while the ferry is away -->
+  <g transform="translate({quayShift},0)">
   <rect x="-150" y="142" width="226" height="114" fill="url(#{hatch})" class="ink-14" />
   <rect x="-150" y="142" width="226" height="6" fill="var(--ink)" />
   <line x1="-150" y1="104" x2="-112" y2="104" class="ink-14" />
@@ -125,6 +153,29 @@
   <path d="M{tip.x} {tip.y} L{tip.x} {tip.y + 18}" stroke="var(--ink)" stroke-width="2.4" />
   <rect x={tip.x - 8} y={tip.y + 16} width="16" height="12" fill="var(--ink)" />
 
+  <!-- A car on the quay: driving off (arrow ashore) or waiting to drive on (arrow to the ship) -->
+  {#if scene.cars === 'off'}
+    {@render car(-60, true, true)}
+    <path class="arrow" d="M-64 128 l-26 0 m6 -5 l-6 5 l6 5" />
+  {:else if scene.cars === 'on'}
+    {@render car(-60, false, true)}
+    <path class="arrow" d="M-46 104 l26 0 m-6 -5 l6 5 l-6 5" />
+  {/if}
+  </g>
+
+  <!-- Away from Thyborøn: where the ferry is on the 1.6 nm crossing -->
+  {#if awayFromThyboron}
+    {@const rx = -130 + 170 * Math.min(1, live.position)}
+    <g class="route" style:opacity={Math.min(1, live.position * 5)}>
+      <text x="-130" y="226" class="lbl small">Thyborøn</text>
+      <text x="40" y="226" class="lbl small" text-anchor="end">Agger</text>
+      <line x1="-130" y1="236" x2="40" y2="236" class="route-line" />
+      <circle cx="-130" cy="236" r="2.5" class="route-end" />
+      <circle cx="40" cy="236" r="2.5" class="route-end" />
+      <path d="M{rx - 7} 232 h14 l-3 7 h-8 z" class="route-ship" />
+    </g>
+  {/if}
+
   <!-- The ship; it sits lower by the extra draught, ×10 so it shows -->
   <g transform="translate(0,{sink})">
     <path d="M60 142 L80 142 L92 166 Q102 194 142 206 L858 206 Q898 194 908 166 L920 142 L80 142" fill="#fff" stroke="var(--ink)" stroke-width="2" />
@@ -136,15 +187,16 @@
       <rect x={fx(a)} y="148" width={fx(b) - fx(a)} height="47" fill="url(#{hatchG})" stroke="var(--charge)" stroke-width="1.6" />
     {/each}
 
-    <!-- Azimuth thrusters, one at each end -->
-    {#each [150, 850] as x (x)}
+    <!-- Azimuth thrusters, one at each end; the propellers turn with the propulsion power -->
+    {#each [150, 850] as x, i (x)}
       <path d="M{x} 206 L{x} 218" stroke="var(--ink)" stroke-width="5" />
       <ellipse cx={x} cy="222" rx="16" ry="6" fill="#fff" class="ink-16" />
+      <line class="prop" class:spin={scene.propeller > 0} x1={i ? x + 19 : x - 19} y1="211" x2={i ? x + 19 : x - 19} y2="233" />
     {/each}
 
-    <!-- Ramps: Thyborøn end down on the quay, Agger end up -->
-    <path d="M80 142 L46 146" stroke="var(--ink)" stroke-width="4" />
-    <path d="M920 142 L944 102" stroke="var(--ink)" stroke-width="4" />
+    <!-- Ramps: down on the quay the ferry lies at, up otherwise -->
+    <path d={live.quay === 'thyboron' ? 'M80 142 L46 146' : 'M80 142 L56 102'} stroke="var(--ink)" stroke-width="4" />
+    <path d={live.quay === 'agger' ? 'M920 142 L954 146' : 'M920 142 L944 102'} stroke="var(--ink)" stroke-width="4" />
 
     <!-- Side casing (beyond), wheelhouse, mast, exhaust uptakes of the backup generators -->
     <rect x="236" y="94" width="528" height="48" class="ink-14 open" stroke-dasharray="7 4" />
@@ -175,15 +227,6 @@
     {/if}
     <line x1={DECK.from} y1={DECK.y} x2={DECK.to} y2={DECK.y} stroke="var(--ink)" stroke-width="2" />
   </g>
-
-  <!-- A car on the quay: driving off (arrow ashore) or waiting to drive on (arrow to the ship) -->
-  {#if scene.cars === 'off'}
-    {@render car(-60, true, true)}
-    <path class="arrow" d="M-64 128 l-26 0 m6 -5 l-6 5 l6 5" />
-  {:else if scene.cars === 'on'}
-    {@render car(-60, false, true)}
-    <path class="arrow" d="M-46 104 l26 0 m-6 -5 l6 5 l-6 5" />
-  {/if}
 
   <!-- Power flows: green from the grid into the battery rooms; to the thrusters on battery or diesel -->
   {#if scene.flow === 'charge'}
@@ -319,9 +362,9 @@
 
   .flow {
     fill: none;
-    stroke-width: 3;
+    stroke-width: var(--flow-w, 3);
     stroke-dasharray: 7 7;
-    animation: flow 1.1s linear infinite;
+    animation: flow var(--flow-dur, 1.1s) linear infinite;
   }
 
   .flow.charge {
@@ -338,8 +381,49 @@
     }
   }
 
+  .waves path {
+    fill: none;
+    stroke: var(--sea);
+    stroke-width: 1;
+    opacity: 0.35;
+  }
+
+  .prop {
+    stroke: var(--ink);
+    stroke-width: 3;
+    stroke-linecap: round;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .prop.spin {
+    animation: prop var(--prop-dur, 1s) ease-in-out infinite;
+  }
+
+  /* A two-bladed propeller seen from the side: the blade's length goes as |cos| of its angle. */
+  @keyframes prop {
+    50% {
+      transform: scaleY(0.12);
+    }
+  }
+
+  .route-line {
+    stroke: var(--sea);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+  }
+
+  .route-end {
+    fill: var(--sea);
+  }
+
+  .route-ship {
+    fill: var(--ink);
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .flow {
+    .flow,
+    .prop.spin {
       animation: none;
     }
   }

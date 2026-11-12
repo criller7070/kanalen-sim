@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyScenario, DEFAULTS, type Params } from '../model/defaults';
 import { simulateDay } from '../model/day';
 import { scheduleRows } from '../model/schedule';
-import { chargeCell, dayFacts, fmtMaybe, kr, lowestLine, momentLine, num, verdictLines } from './format';
+import { chargeCell, dayFacts, fmtMaybe, kr, lowestLine, momentLine, momentParts, num, verdictLines } from './format';
 import { stateAt } from '../model/day';
 
 describe('format', () => {
@@ -73,6 +73,10 @@ describe('the chart tooltip line', () => {
     const rows = scheduleRows(DEFAULTS, day);
     expect(momentLine(stateAt(day, rows[3].arriveThyboron + 0.25), 1)).toContain('plugging in');
     expect(momentLine(stateAt(day, rows[4].departThyboron - 0.25), 1)).toContain('unplugging');
+  });
+
+  it('momentParts gives the place and activity on their own, for the play bar', () => {
+    expect(momentParts(stateAt(day, 525), 1)).toMatchObject({ time: '08:45', place: 'Thyborøn', activity: 'charging' });
   });
 
   it('diesel is named when the generators run', () => {

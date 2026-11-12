@@ -66,7 +66,7 @@
 
   /** px per rem, re-read whenever the box resizes (the sheet scales with the window). */
   const rem = $derived(w > 0 && typeof document !== 'undefined' ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 16);
-  const m = $derived({ l: 1.75 * rem, r: 0.5 * rem, t: 0.25 * rem, b: 1.125 * rem });
+  const m = $derived({ l: 1.75 * rem, r: 0.5 * rem, t: 0.5 * rem, b: 1.125 * rem });
   const sx = $derived(linear(x.min, x.max, m.l, Math.max(m.l, w - m.r)));
   const sy = $derived(linear(y.min, y.max, Math.max(m.t, h - m.b), m.t));
   const toX = $derived(linear(m.l, Math.max(m.l + 1, w - m.r), x.min, x.max));

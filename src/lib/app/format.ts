@@ -70,10 +70,10 @@ export function chargeCell(r: ScheduleRow): string {
 const PLACE = { thyboron: 'Thyborøn', agger: 'Agger' } as const;
 
 /**
- * One moment of the day for the chart's tooltip (spec §4): "08:45 · Thyborøn · charging · 510 kWh · 81 %".
+ * One moment of the day in words: when, where, what the ferry is doing, and the battery.
  * A plug minute right before a Thyborøn departure is the connector coming out; any other is it going in.
  */
-export function momentLine(live: LiveState, plugTime_min: number): string {
+export function momentParts(live: LiveState, plugTime_min: number): { time: string; place: string; activity: string; kWh: string; pct: string } {
   const place = live.quay ? PLACE[live.quay] : 'at sea';
   let activity: string;
   switch (live.kind) {
@@ -98,7 +98,13 @@ export function momentLine(live: LiveState, plugTime_min: number): string {
       activity = 'at the quay';
   }
   if (live.diesel_kW > 0) activity += ' on diesel';
-  return `${formatClock(live.t)} · ${place} · ${activity} · ${num(live.soc_kWh)} kWh · ${num(live.soc_pct)} %`;
+  return { time: formatClock(live.t), place, activity, kWh: `${num(live.soc_kWh)} kWh`, pct: `${num(live.soc_pct)} %` };
+}
+
+/** The chart's tooltip (spec §4): "08:45 · Thyborøn · charging · 510 kWh · 81 %". */
+export function momentLine(live: LiveState, plugTime_min: number): string {
+  const m = momentParts(live, plugTime_min);
+  return `${m.time} · ${m.place} · ${m.activity} · ${m.kWh} · ${m.pct}`;
 }
 
 /** "lowest 56 % at 08:32 and 17:32" over the chart: the lowest return to Thyborøn and when. */

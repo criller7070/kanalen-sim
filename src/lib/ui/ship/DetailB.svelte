@@ -2,7 +2,9 @@
   /**
    * Detail B: the two existing battery rooms enlarged, with the modules in stacks of 16. A `<g>` drawn inside the
    * ship profile's SVG, so it shares its scale. The rooms keep their size; a fourth stack packs the stacks closer.
+   * Modules added with the battery control are placed stack by stack (200 ms a stack, spec §6.4); removed ones fade.
    */
+  import { fade, fly } from 'svelte/transition';
   import { num } from '$lib/app/format';
   import { BATTERY_ROOMS } from '$lib/model/defaults';
   import { filled, roomStacks } from './geometry';
@@ -18,6 +20,9 @@
   const level = (pct: number) => BOTTOM - PER * PITCH_Y * (pct / 100);
 
   const rooms = $derived(roomStacks(modules));
+  /** Instant changes under reduced motion. */
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const STACK_MS = 200;
   const NAMES = ['Thyborøn end', 'Agger end'];
 
   /** Stack cells across a room: three stacks sit wide apart, four closer. */
@@ -42,7 +47,16 @@
         {@const on = filled(Array(count), soc_pct)}
         <g class="stack">
           {#each Array(count) as _, i (i)}
-            <rect class="module" class:on={i < on} x={c.x} y={BOTTOM - (i + 1) * PITCH_Y} width={c.w} height="5.6" />
+            <rect
+              class="module"
+              class:on={i < on}
+              x={c.x}
+              y={BOTTOM - (i + 1) * PITCH_Y}
+              width={c.w}
+              height="5.6"
+              in:fly|global={{ y: -10, duration: still ? 0 : STACK_MS, delay: still ? 0 : s * STACK_MS + (i / PER) * STACK_MS * 0.5 }}
+              out:fade|global={{ duration: still ? 0 : 150 }}
+            />
           {/each}
           <rect class="frame" x={c.x - 2} y={BOTTOM - PER * PITCH_Y - 3} width={c.w + 4} height={PER * PITCH_Y + 5} />
         </g>
