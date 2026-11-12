@@ -26,9 +26,11 @@
     stopMinutes: { now: number; rush: number | null };
     /** `battery-low`, `rush-charging`, `weight` and `draught` are drawn here; the others sit under the verdict. */
     warnings?: Warning[];
+    /** Compare's halves: the ship alone, without the callouts and Detail B, cropped to fit half the height. */
+    compact?: boolean;
   }
 
-  let { live, p, w, scene, charge_kW, stopMinutes, warnings = [] }: Props = $props();
+  let { live, p, w, scene, charge_kW, stopMinutes, warnings = [], compact = false }: Props = $props();
 
   const id = $props.id();
   const hatch = `${id}-hatch`;
@@ -100,7 +102,7 @@
   </g>
 {/snippet}
 
-<svg class="profile" viewBox="-150 -96 1360 348" preserveAspectRatio="xMidYMax meet" role="img" aria-labelledby="{id}-title" style={motion}>
+<svg class="profile" class:compact viewBox={compact ? '-150 -66 1210 318' : '-150 -96 1360 348'} preserveAspectRatio="xMidYMax meet" role="img" aria-labelledby="{id}-title" style={motion}>
   <title id="{id}-title">
     Side profile of Kanalen{live.quay === 'thyboron' ? ' at Thyborøn' : live.quay === 'agger' ? ' at Agger' : ', sailing'}: {scene.flow === 'charge'
       ? `charging at ${num(live.shore_kW)} kW`
@@ -247,6 +249,7 @@
     <text x="980" y={WATERLINE_Y - 6} class="lbl small wl-text">WL {num(w.newDraught_m, 3)}</text>
   </g>
 
+  {#if !compact}
   <!-- CALLOUT: charging, beside the arm -->
   <g class="callout">
     <text x={CX} y="-74" class="lbl head">Charging at Thyborøn · Zinus ZPP800</text>
@@ -283,6 +286,7 @@
     <text x="40" y="36" class="val">{num(w.newDraught_m, 3)} m<tspan class="note" dx="6">+{num(w.extraDraught_cm, 1)} cm · limit {num(p.maxDraught_m, 2)} m</tspan></text>
     <text x="40" y="55" class="note small">Waterline and limit drawn ×10 to show the change</text>
   </g>
+  {/if}
 </svg>
 
 <style>
@@ -293,6 +297,15 @@
     height: 100%;
     display: block;
     overflow: hidden;
+  }
+
+  /* The box takes the viewBox's shape, so the receding quay is clipped at the drawing's edge. */
+  .profile.compact {
+    inset: 0;
+    margin: auto;
+    width: auto;
+    max-width: calc(100% - 2.25rem);
+    aspect-ratio: 1210 / 318;
   }
 
   .sea {

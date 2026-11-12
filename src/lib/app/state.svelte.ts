@@ -12,6 +12,7 @@ import { crossing } from '../model/sailing';
 import { simulateYear } from '../model/year';
 import { economy } from '../model/economy';
 import { applyToScenarios, shareDay, type ControlId } from './controls';
+import { differences, summarize } from './compare';
 import { TODAY_PARAMS, urlFromScenarios, type UrlState } from './url';
 
 export type SheetId = 'day' | 'route' | 'whatif' | 'economy' | 'emergency' | 'assumptions';
@@ -48,6 +49,14 @@ export class App {
   yearB = $derived(simulateYear(this.b));
   economyB = $derived(economy(this.b, this.yearB.electricShare));
 
+  // Compare (computed only while a sheet reads them).
+  rowsA = $derived(scheduleRows(this.a, this.dayA));
+  yearA = $derived(simulateYear(this.a));
+  summaryA = $derived(summarize(this.a, this.dayA, this.weightA, this.yearA));
+  summaryB = $derived(summarize(this.b, this.dayB, this.weightB, this.yearB));
+  /** The difference line, B against A. */
+  diff = $derived(differences(this.summaryA, this.summaryB));
+
   /** Change one control. Day and weather apply to both scenarios; the rest only to B. */
   set(id: ControlId, value: number | string) {
     const next = applyToScenarios(this.a, this.b, id, value);
@@ -62,6 +71,11 @@ export class App {
   /** Make A a copy of B, to compare two of your own scenarios. */
   copyBToA() {
     this.a = this.b;
+  }
+
+  /** Put Today's ferry back as A, on B's day and weather. */
+  todayAsA() {
+    this.a = shareDay(TODAY_PARAMS, this.b);
   }
 
   reset() {

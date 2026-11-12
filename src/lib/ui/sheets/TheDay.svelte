@@ -16,6 +16,7 @@
   import DayChart from '../DayChart.svelte';
   import DepartureSchedule from '../DepartureSchedule.svelte';
   import KeyPlan from '../KeyPlan.svelte';
+  import CompareHalves from '../CompareHalves.svelte';
 
   /** The bottom band's middle panel. */
   let panel = $state<'chart' | 'schedule'>('chart');
@@ -29,7 +30,9 @@
 
   const b = $derived(app.b);
   const dayLabel = $derived(UI_DAY_TYPES.find((d) => d.id === b.dayType)?.label.toLowerCase() ?? '');
-  const subtitle = $derived(`Thyborøn – Agger · ${dayLabel}, ${WEATHER[b.weather].label.toLowerCase()} · your scenario`);
+  const subtitle = $derived(
+    `Thyborøn – Agger · ${dayLabel}, ${WEATHER[b.weather].label.toLowerCase()} · ${app.compare ? (app.url.a ? 'A against B' : 'Today against your scenario') : 'your scenario'}`
+  );
 
   // Everything that moves reads the model's timeline at the clock's minute, so the picture never lies (rule 4).
   const win = $derived(dayWindow(app.dayB));
@@ -73,10 +76,22 @@
 
 <Sheet title="A day on battery" {subtitle}>
   {#snippet aside()}
-    <Verdict v={app.verdictB} todayShare={app.dayToday.totals.electricShare} dieselSavedPerYear_L={app.economyB.dieselAvoided_L} />
+    {#if app.compare}
+      <!-- In Compare the verdicts sit in the halves, so the clock takes the verdict's place. -->
+      <div class="playbar-aside">
+        <PlayBar {clock} window={win} caption="{moment.place} · {moment.activity}" />
+      </div>
+    {:else}
+      <Verdict v={app.verdictB} todayShare={app.dayToday.totals.electricShare} dieselSavedPerYear_L={app.economyB.dieselAvoided_L} />
+    {/if}
   {/snippet}
 
   <div class="day">
+    {#if app.compare}
+    <section class="drawing" aria-label="Compare: A and B">
+      <CompareHalves />
+    </section>
+    {:else}
     <section class="drawing" aria-label="Side profile of Kanalen">
       <ShipProfile
         {live}
@@ -100,6 +115,7 @@
         </ul>
       {/if}
     </section>
+    {/if}
 
     <div class="band">
       <section aria-labelledby="keyplan-h">
@@ -157,6 +173,10 @@
     top: 0.5rem;
     left: 1.625rem;
     z-index: 1;
+  }
+
+  .playbar-aside {
+    width: 18rem;
   }
 
   .verdict-notes {
