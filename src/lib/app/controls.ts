@@ -38,3 +38,9 @@ export function setControl(p: Params, id: ControlId, value: number | string): Pa
 export function shareDay(a: Params, b: Params): Params {
   return { ...a, dayType: b.dayType, weather: b.weather, refPower_kW: b.refPower_kW };
 }
+
+/** One control applied to both scenarios: day and weather go to both (shared-day rule), the rest only to B. */
+export function applyToScenarios(a: Params, b: Params, id: ControlId, value: number | string): { a: Params; b: Params } {
+  const nb = setControl(b, id, value);
+  return { a: id === 'dayType' || id === 'weather' ? shareDay(a, nb) : a, b: nb };
+}

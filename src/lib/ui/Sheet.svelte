@@ -30,7 +30,7 @@
     <header>
       <div class="title">
         <h1>M/F Kanalen</h1>
-        <p><b>{title}</b>{#if subtitle}&ensp;·&ensp;{subtitle}{/if}</p>
+        <p><b>{title}</b>{#if subtitle}{` · ${subtitle}`}{/if}</p>
         <SheetTabs />
       </div>
       {#if aside}<div class="aside">{@render aside()}</div>{/if}
@@ -81,6 +81,7 @@
     border: 1.5px solid var(--ink);
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .frame::before {
@@ -135,7 +136,7 @@
     gap: 1.375rem;
     border-top: 1px solid var(--ink);
     padding: 0.4rem 0.875rem 0.45rem;
-    font-size: 0.8125rem;
+    font-size: 0.78125rem;
     color: var(--ink-2);
   }
 </style>

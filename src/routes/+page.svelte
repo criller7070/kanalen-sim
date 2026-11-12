@@ -4,6 +4,7 @@
   import { app, SHEETS } from '$lib/app/state.svelte';
   import { decodeState, encodeState, scenariosFromUrl } from '$lib/app/url';
   import Sheet from '$lib/ui/Sheet.svelte';
+  import TheDay from '$lib/ui/sheets/TheDay.svelte';
 
   let ready = $state(false);
 
@@ -23,6 +24,9 @@
   const label = $derived(SHEETS.find((s) => s.id === app.sheet)?.label ?? '');
 </script>
 
-<Sheet title={label}>
-  <div></div>
-</Sheet>
+{#if app.sheet === 'day'}
+  <TheDay />
+{:else}
+  <!-- Filled in by Tasks 13–16. -->
+  <Sheet title={label}><div></div></Sheet>
+{/if}

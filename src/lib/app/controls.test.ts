@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS } from '../model/defaults';
-import { setControl, shareDay } from './controls';
+import { applyScenario, DEFAULTS } from '../model/defaults';
+import { applyToScenarios, setControl, shareDay } from './controls';
 
 describe('controls', () => {
   it('setControl modules goes through withModules', () => expect(setControl(DEFAULTS, 'modules', 120).batteryCapacity_kWh).toBeCloseTo(787.2, 6));
@@ -27,5 +27,27 @@ describe('controls', () => {
     expect(a.weather).toBe('calm');
     expect(a.refPower_kW).toBe(b.refPower_kW);
     expect(a.batteryModules).toBe(DEFAULTS.batteryModules);
+  });
+});
+
+describe('applyToScenarios', () => {
+  const a = applyScenario(DEFAULTS, 'today');
+
+  it('dayType and weather apply to both scenarios; modules only to B', () => {
+    const day = applyToScenarios(a, DEFAULTS, 'dayType', 'non-stop');
+    expect(day.a.dayType).toBe('non-stop');
+    expect(day.a.dayType).toBe(day.b.dayType);
+    const calm = applyToScenarios(day.a, day.b, 'weather', 'calm');
+    expect(calm.a.weather).toBe('calm');
+    expect(calm.a.refPower_kW).toBe(calm.b.refPower_kW);
+    const m = applyToScenarios(calm.a, calm.b, 'modules', 80);
+    expect(m.b.batteryModules).toBe(80);
+    expect(m.a.batteryModules).toBe(a.batteryModules);
+  });
+
+  it('charger and speed change only B', () => {
+    const r = applyToScenarios(a, DEFAULTS, 'speed', 6);
+    expect(r.b.cruiseSpeed_kn).toBe(6);
+    expect(r.a).toBe(a);
   });
 });

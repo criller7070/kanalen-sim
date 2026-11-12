@@ -11,7 +11,7 @@ import { scheduleRows } from '../model/schedule';
 import { crossing } from '../model/sailing';
 import { simulateYear } from '../model/year';
 import { economy } from '../model/economy';
-import { setControl, shareDay, type ControlId } from './controls';
+import { applyToScenarios, shareDay, type ControlId } from './controls';
 import { TODAY_PARAMS, urlFromScenarios, type UrlState } from './url';
 
 export type SheetId = 'day' | 'route' | 'whatif' | 'economy' | 'emergency' | 'assumptions';
@@ -50,8 +50,9 @@ export class App {
 
   /** Change one control. Day and weather apply to both scenarios; the rest only to B. */
   set(id: ControlId, value: number | string) {
-    this.b = setControl(this.b, id, value);
-    if (id === 'dayType' || id === 'weather') this.a = shareDay(this.a, this.b);
+    const next = applyToScenarios(this.a, this.b, id, value);
+    this.a = next.a;
+    this.b = next.b;
   }
 
   toggleCompare() {
