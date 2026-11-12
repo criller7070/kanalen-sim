@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { applyScenario, DEFAULTS } from './defaults';
+import { applyScenario } from './defaults';
+import { V2 as DEFAULTS, V2_840 } from './fixtures';
 import { simulateYear } from './year';
 
 /** The spreadsheet's crossing: 55 kWh in 15.5 min. Expected values are worked out by hand from it. */
 const SHEET = { energy_kWh: 55, time_min: 15.5 };
 
-const solution840 = applyScenario(DEFAULTS, 'solution-840');
+const solution840 = V2_840;
 const today = applyScenario(DEFAULTS, 'today');
 
 describe('year', () => {

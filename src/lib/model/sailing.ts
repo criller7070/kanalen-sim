@@ -1,8 +1,9 @@
 /**
  * Sailing: propulsion power, crossing time and energy per crossing.
  *
- * Calibrated to the onboard measurements of 28 Oct 2026: 187 kW at 7 kn gives 15.5 min and ≈ 55 kWh per
- * crossing. The crossing is the same in both directions (the ferry is double-ended and never turns).
+ * The weather sets the power at the reference speed (`withWeather` in defaults.ts): at 10.5 kn a crossing
+ * of 1.6 nm takes 11.6 min and 40 / 51.3 / 60 kWh (calm / normal / windy). The crossing is the same in
+ * both directions (the ferry is double-ended and never turns).
  */
 import { KN_TO_MS, type Params } from './defaults';
 
@@ -84,7 +85,7 @@ export interface SweepPoint {
 }
 
 /** Energy and time per crossing across a speed range, for the "energy vs speed" chart. */
-export function speedSweep(p: SailingParams, from_kn = 4, to_kn = 10, step_kn = 0.25): SweepPoint[] {
+export function speedSweep(p: SailingParams, from_kn = 2, to_kn = 10.5, step_kn = 0.25): SweepPoint[] {
   const points: SweepPoint[] = [];
   const steps = Math.round((to_kn - from_kn) / step_kn);
   for (let i = 0; i <= steps; i++) {

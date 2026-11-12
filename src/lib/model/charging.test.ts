@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyScenario, DEFAULTS, type Params } from './defaults';
+import { applyScenario, type Params } from './defaults';
+import { V2 as DEFAULTS, V2_840 } from './fixtures';
 import { charging, socLimits_kWh } from './charging';
 
 const withKnobs = (over: Partial<Params>): Params => ({ ...DEFAULTS, ...over });
@@ -23,7 +24,7 @@ describe('battery & charging', () => {
   });
 
   it('840 kWh takes the full 1000 kW', () => {
-    const c = charging(applyScenario(DEFAULTS, 'solution-840'));
+    const c = charging(V2_840);
     expect(c.power_kW).toBe(1000);
     expect(c.cLimited).toBe(false);
   });

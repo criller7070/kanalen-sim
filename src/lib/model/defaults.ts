@@ -1,19 +1,24 @@
 /**
- * SINGLE SOURCE OF TRUTH for every number in "Kanalen – a day on battery" (v2, 11 Nov 2026).
+ * SINGLE SOURCE OF TRUTH for every number in the Kanalen simulator (spec of 11 Nov 2026).
  *
- * Change a number here and the presentation, the live demo, the expert page and the tests all follow.
- * Every value carries a comment naming its source. Sources:
+ * Change a number here and the sheets and the tests follow. Every value carries a comment naming its
+ * source (the full list, with links, is in docs/sources.md):
  *
- *   [onboard]  Onboard data 28 Oct 2026: BlueFlow log, Emerson screens, daily log
- *   [lemvig]   Lemvig Kommune Q&A, 3 Nov 2026
+ *   [tek]      Drive: "Teknisk information til prototype" (the group's technical notes)
+ *   [spec]     Drive: "Kanalan teknisk specifikation"
+ *   [lemvig]   Lemvig Kommune Q&A (ferry manager), 3 Nov 2026
+ *   [dma]      DMA certificate of alternative design, 2018 (today's battery)
  *   [ga]       As-built general arrangement rev F (OSK-ShipTech 2018)
- *   [tt]       thyboronagger.dk timetable
- *   [corvus]   Corvus Energy datasheets 2025–26
- *   [zinus]    Zinus ZPP800 product sheet (Oct 2026)
+ *   [tt]       thyboronagger.dk timetable (via the v2 brief)
+ *   [onboard]  Onboard data 28 Oct 2026 via the v2 brief: BlueFlow log, Emerson screens, daily log
+ *   [v2]       The v2 brief and the group's spreadsheet ("Chosen solution", "Business case")
+ *   [corvus]   Corvus Energy datasheets
+ *   [shift]    Shift Clean Energy (formerly PBES) corporate overview, read by the group
+ *   [zinus]    Zinus ZPP800 product sheet
  *   [n1]       N1 prices 2026
- *   [danfoss]  Danfoss case study 2019
- *   [sheet]    The group's spreadsheet ("Chosen solution" and "Business case" sheets)
- *   ASSUMPTION = our estimate, to be confirmed with Lemvig / the operator
+ *   [osm]      OpenStreetMap way 27832399 "Thyborøn-Agger Færgefart"
+ *   ASSUMPTION = our estimate, to be confirmed (the comment says with whom)
+ *   UNKNOWN    = not yet obtained; the value is null and the UI shows "Unknown"
  *
  * Units: kn, m, min, kW, kWh, V, A, t, kr (mio. kr where the name ends in _mkr). All prices ex VAT.
  */
@@ -21,9 +26,14 @@
 /** 1 knot in m/s (1852 m per hour). */
 export const KN_TO_MS = 1852 / 3600;
 
+/** 1 nautical mile in metres. */
+export const NM_M = 1852;
+
 export type QuayId = 'thyboron' | 'agger';
 
-export type BatteryPresetId = 'today-pbes' | 'dolphin-power' | 'bluewhale-power' | 'bluewhale-energy' | 'dolphin-energy';
+export type WeatherId = 'calm' | 'normal' | 'windy';
+
+export type ModuleTypeId = 'corvus-dolphin-power' | 'pbes-power65';
 
 export type DayTypeId =
   | 'winter-weekday'
@@ -35,15 +45,20 @@ export type DayTypeId =
   | 'dec-24-31'
   | 'non-stop';
 
-export type ScenarioId = 'today' | 'solution-630' | 'solution-840';
+export type ScenarioId = 'today' | 'solution';
 
-/** Every knob of the model. One flat object, so a scenario fits in a URL. */
+/**
+ * Every input of the model. One flat object, so a scenario fits in a URL.
+ * `batteryCapacity_kWh` and `maxC` are derived from the modules (set them with `withModules`), and
+ * `refPower_kW` from the weather (set it with `withWeather`).
+ */
 export interface Params {
   // 1. Sailing
   routeDistance_m: number;
   cruiseSpeed_kn: number;
   manoeuvreTime_min: number;
   manoeuvreEnergy_kWh: number;
+  weather: WeatherId;
   refPower_kW: number;
   refSpeed_kn: number;
   speedExponent: number;
@@ -51,11 +66,10 @@ export interface Params {
   hotelLoad_kW: number;
 
   // 2. Battery
-  batteryPreset: BatteryPresetId;
+  moduleType: ModuleTypeId;
+  batteryModules: number;
   batteryCapacity_kWh: number;
-  kgPerKWh: number;
   maxC: number;
-  eurPerKWh: number;
   socMin_pct: number;
   socMax_pct: number;
   batteryLife_years: number;
@@ -77,7 +91,8 @@ export interface Params {
   baselineDiesel_L: number;
   baselineEnergy_MWh: number;
   litresPerKWh: number;
-  dieselPrice_krPerL: number;
+  batteryPrice_eurPerKWh: number | null;
+  dieselPrice_krPerL: number | null;
   elPrice_krPerKWh: number;
   gensetMaint_krPerKWh: number;
   co2Diesel_kgPerL: number;
@@ -105,9 +120,14 @@ export interface Params {
   // 6. Weight & draught
   installFactor: number;
   tpc_tPerCm: number;
-  summerDraught_m: number;
+  draught_m: number;
   maxDraught_m: number;
+  maxAddedWeight_t: number;
   maxPayload_t: number;
+
+  // 7. Emergency
+  fuelTank_L: number | null;
+  emergencyTarget_h: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -125,7 +145,7 @@ export const SHIP = {
     { fromFrame: 22, toFrame: 24.5 },
     { fromFrame: 47.5, toFrame: 50 }
   ],
-  /** [danfoss] 2 × 374 kW Danfoss propulsion motors, one azimuth propeller at each end. */
+  /** [spec] 2 × 374 kW Schottel SRP 150 azimuth drives, one at each end. */
   motors: 2,
   motor_kW: 374,
   /** [onboard] Ship DC bus, Emerson screens. */
@@ -150,82 +170,76 @@ export const ZPP800 = {
 } as const;
 
 // ---------------------------------------------------------------------------
-// Battery presets
+// Weather: sets the propulsion power at the reference speed
 // ---------------------------------------------------------------------------
 
-export interface BatteryPreset {
-  id: BatteryPresetId;
-  name: string;
-  chemistry: 'NMC' | 'NCA' | 'LFP';
-  /** System weight per kWh, before the installation factor. */
-  kgPerKWh: number;
-  /** Max continuous charge rate. */
-  maxC: number;
-  cooling: 'liquid' | 'liquid/air';
-  /** Installed price; 0 = already paid for. */
-  eurPerKWh: number;
-  /** Module data from the datasheet, where given. */
-  module_kWh?: number;
-  module_mm?: readonly [number, number, number];
-  module_kg?: number;
+export interface Weather {
+  label: string;
+  /** Energy per crossing at the reference speed (10.5 kn); `refPowerFor` turns it into a power. */
+  crossing_kWh: number;
+  source: string;
 }
 
-export const BATTERY_PRESETS: Record<BatteryPresetId, BatteryPreset> = {
-  /** [danfoss] Installed 2018: 2 × 78 kWh = 156 kWh. 1.5 C is an ASSUMPTION. */
-  'today-pbes': { id: 'today-pbes', name: 'PBES Power 65 (2018)', chemistry: 'NMC', kgPerKWh: 13, maxC: 1.5, cooling: 'liquid', eurPerKWh: 0 },
-  /** [corvus] THE CHOSEN BATTERY. Module 6.56 kWh, 660 × 500 × 100 mm, 46.5 kg. */
-  'dolphin-power': {
-    id: 'dolphin-power',
+export const WEATHER: Record<WeatherId, Weather> = {
+  /** [lemvig] The low end of the ferry manager's 40–60 kWh per trip. */
+  calm: { label: 'Calm', crossing_kWh: 40, source: "Low end of the ferry manager's 40–60 kWh per trip (Lemvig Q&A, 3 Nov 2026)" },
+  /** Calibrated: at 51.3 kWh Today's simulated year burns the measured 168,000 l of diesel. */
+  normal: { label: 'Normal', crossing_kWh: 51.3, source: "Calibrated so Today's simulated year = the measured 168,000 l of diesel" },
+  /** [tek] A windy crossing from the boat statistics: a deliberately conservative baseline. */
+  windy: { label: 'Windy', crossing_kWh: 60, source: 'Windy crossing from the boat statistics: a conservative baseline' }
+};
+
+export const WEATHER_IDS = Object.keys(WEATHER) as WeatherId[];
+
+// ---------------------------------------------------------------------------
+// Battery modules
+// ---------------------------------------------------------------------------
+
+export interface ModuleType {
+  name: string;
+  kWh: number;
+  /** Module mass, before the installation factor. */
+  kg: number;
+  /** Max continuous charge rate. */
+  maxC: number;
+  source: string;
+}
+
+export const MODULES: Record<ModuleTypeId, ModuleType> = {
+  /** [corvus] 6.56 kWh and 46.5 kg per module; [tek] 1.4 C maximum charge rate. */
+  'corvus-dolphin-power': {
     name: 'Corvus Dolphin NxtGen Power',
-    chemistry: 'NCA',
-    kgPerKWh: 7.87,
+    kWh: 6.56,
+    kg: 46.5,
+    maxC: 1.4,
+    source: 'Corvus datasheet (kWh, kg); Drive "Teknisk information" (1.4 C)'
+  },
+  /** [dma] Today's 24 modules = 156 kWh; [shift] 93 kg per module. 1.5 C is an ASSUMPTION. */
+  'pbes-power65': {
+    name: 'PBES Power 65 (2018)',
+    kWh: 6.5,
+    kg: 93,
     maxC: 1.5,
-    cooling: 'liquid',
-    eurPerKWh: 700,
-    module_kWh: 6.56,
-    module_mm: [660, 500, 100],
-    module_kg: 46.5
-  },
-  /** [corvus] 2 C for 20 min. New product, type approval in progress. Price is an ASSUMPTION. */
-  'bluewhale-power': {
-    id: 'bluewhale-power',
-    name: 'Corvus Blue Whale NxtGen Power',
-    chemistry: 'LFP',
-    kgPerKWh: 7.0,
-    maxC: 2,
-    cooling: 'liquid',
-    eurPerKWh: 700,
-    module_kWh: 13.36,
-    module_mm: [770, 540, 150]
-  },
-  /** [corvus] 0.9 C with liquid cooling. */
-  'bluewhale-energy': {
-    id: 'bluewhale-energy',
-    name: 'Corvus Blue Whale NxtGen Energy',
-    chemistry: 'LFP',
-    kgPerKWh: 7.7,
-    maxC: 0.9,
-    cooling: 'liquid/air',
-    eurPerKWh: 650,
-    module_kWh: 24.12,
-    module_kg: 185
-  },
-  /** [corvus] Light, but 0.5 C is too slow for short stops. */
-  'dolphin-energy': { id: 'dolphin-energy', name: 'Corvus Dolphin NxtGen Energy', chemistry: 'NCA', kgPerKWh: 6.0, maxC: 0.5, cooling: 'liquid', eurPerKWh: 650 }
+    source: 'DMA certificate 2018 (24 modules, 156 kWh); Shift Clean Energy brochure, per the group (93 kg); 1.5 C assumed'
+  }
 };
 
 /**
- * How the chosen battery fills the two existing battery rooms:
- * 3 stacks × 16 modules × 6.56 kWh × 2 rooms = 630 kWh (4 stacks per room = 840 kWh, which needs the
- * switchgear moved to the engine room). [corvus] + [ga]
+ * [corvus]+[ga] How the modules fill the two existing battery rooms: stacks of 16, so 96 modules =
+ * 3 stacks per room.
  */
 export const BATTERY_ROOMS = { rooms: 2, modulesPerStack: 16 } as const;
 
-/** The values a battery preset copies into the knobs. */
-export function batteryPresetValues(id: BatteryPresetId): Pick<Params, 'batteryPreset' | 'kgPerKWh' | 'maxC' | 'eurPerKWh'> {
-  const b = BATTERY_PRESETS[id];
-  return { batteryPreset: id, kgPerKWh: b.kgPerKWh, maxC: b.maxC, eurPerKWh: b.eurPerKWh };
-}
+// ---------------------------------------------------------------------------
+// The ranges of the controls
+// ---------------------------------------------------------------------------
+
+/** [tek] 80–120 Corvus modules. */
+export const MODULE_RANGE = { min: 80, max: 120 } as const;
+/** [tek] 100–1000 kW chargers. */
+export const CHARGER_RANGE = { min: 100, max: 1000 } as const;
+/** [tek] 2–10.5 kn. */
+export const SPEED_RANGE = { min: 2, max: 10.5 } as const;
 
 // ---------------------------------------------------------------------------
 // Timetable
@@ -251,7 +265,7 @@ function every(first: string, last: string, headway_min: number): string[] {
 }
 
 /**
- * [tt] Thyborøn departures per day type, and [sheet] the number of such days in a year (sums to 365).
+ * [tt] Thyborøn departures per day type, and [v2] the number of such days in a year (sums to 365).
  * "Non-stop" = the ferry shuttles every 40 min all day (busy summer days); its days are taken out of
  * the summer weekdays – see `nonStopDays`.
  */
@@ -308,118 +322,183 @@ export const TIMETABLE: Record<DayTypeId, DayType> = {
 
 export const DAY_TYPES = Object.keys(TIMETABLE) as DayTypeId[];
 
+/**
+ * The five day types on the "Type of day" control. Saturday and Sunday use the winter timetable, the
+ * common case (38 and 47 days against 13 each in summer). Dec 24/31 stays in the model for the year.
+ */
+export const UI_DAY_TYPES: { id: DayTypeId; label: string }[] = [
+  { id: 'winter-weekday', label: 'Winter weekday' },
+  { id: 'summer-weekday', label: 'Summer weekday' },
+  { id: 'winter-sat', label: 'Saturday' },
+  { id: 'winter-sun', label: 'Sunday' },
+  { id: 'non-stop', label: 'Non-stop' }
+];
+
 // ---------------------------------------------------------------------------
-// Defaults = the chosen solution: 630 kWh Corvus Dolphin NxtGen Power + one ZPP800 at Thyborøn
+// Derived fields and their setters
 // ---------------------------------------------------------------------------
 
-export const DEFAULTS: Params = {
-  // --- 1. Sailing: calibrated to the onboard measurements of 28 Oct 2026 ---
-  /** [onboard] BlueFlow log: 1.51–1.53 nm berth to berth. */
-  routeDistance_m: 2815,
-  /** [onboard] Normal service speed. */
-  cruiseSpeed_kn: 7,
+type CrossingInputs = Pick<Params, 'routeDistance_m' | 'refSpeed_kn' | 'manoeuvreTime_min' | 'manoeuvreEnergy_kWh' | 'hotelLoad_kW'>;
+
+/**
+ * The propulsion power at the reference speed that makes one crossing at that speed use `crossing_kWh`:
+ * (crossing_kWh − manoeuvre energy − hotel load × crossing time) ÷ cruise time.
+ */
+export function refPowerFor(p: CrossingInputs, crossing_kWh: number): number {
+  const cruise_h = p.routeDistance_m / (p.refSpeed_kn * KN_TO_MS) / 3600;
+  const crossing_h = cruise_h + p.manoeuvreTime_min / 60;
+  return (crossing_kWh - p.manoeuvreEnergy_kWh - p.hotelLoad_kW * crossing_h) / cruise_h;
+}
+
+type ModuleFields = Pick<Params, 'moduleType' | 'batteryModules' | 'batteryCapacity_kWh' | 'maxC'>;
+
+function moduleFields(modules: number, moduleType: ModuleTypeId): ModuleFields {
+  const m = MODULES[moduleType];
+  return { moduleType, batteryModules: modules, batteryCapacity_kWh: modules * m.kWh, maxC: m.maxC };
+}
+
+/** The battery as `modules` modules of `moduleType`: sets the capacity and the C-rate with it. */
+export function withModules(p: Params, modules: number, moduleType: ModuleTypeId = p.moduleType): Params {
+  return { ...p, ...moduleFields(modules, moduleType) };
+}
+
+/** The weather: sets the propulsion power at the reference speed with it. */
+export function withWeather(p: Params, w: WeatherId): Params {
+  return { ...p, weather: w, refPower_kW: refPowerFor(p, WEATHER[w].crossing_kWh) };
+}
+
+// ---------------------------------------------------------------------------
+// Defaults = scenario B: 96 Corvus modules + one 1 MW charger at Thyborøn, windy, winter weekday
+// ---------------------------------------------------------------------------
+
+const BASE: Params = {
+  // --- 1. Sailing ---
+  /** [tek] 1.6 nm berth to berth (= 2963 m). */
+  routeDistance_m: 1.6 * NM_M,
+  /** [tek] Normal service speed; ≈ 12 min crossing, as [osm] lists and the group saw on board. */
+  cruiseSpeed_kn: 10.5,
   /** [onboard] Leaving and approaching the berth, per crossing. */
   manoeuvreTime_min: 2.5,
   manoeuvreEnergy_kWh: 8,
-  /** [onboard] Propulsion power at the reference speed; P(v) = refPower · (v / refSpeed)^exponent. */
-  refPower_kW: 187,
-  refSpeed_kn: 7,
+  /** Set by `withWeather`. */
+  weather: 'windy',
+  /** Propulsion power at the reference speed; P(v) = refPower · (v / refSpeed)^exponent. Set by `withWeather`. */
+  refPower_kW: 0,
+  /** The speed the weather's kWh per crossing refer to. */
+  refSpeed_kn: 10.5,
   /** Propeller law: power ∝ v³, so energy per distance ∝ v². */
   speedExponent: 3,
-  /** [danfoss] 2 × 374 kW. */
+  /** [spec] 2 × 374 kW. */
   maxPropulsion_kW: SHIP.motors * SHIP.motor_kW,
   /** [onboard] Hotel load while sailing. */
   hotelLoad_kW: 25,
-  // → 15.5 min and ≈ 55 kWh per crossing. [onboard] BlueFlow 42–54 kWh/trip; [lemvig] 40–60 kWh/trip;
-  //   daily log ≈ 58 kWh per crossing including the time in port.
 
   // --- 2. Battery ---
-  batteryPreset: 'dolphin-power',
-  /** [corvus]+[ga] 3 stacks × 16 modules × 6.56 kWh × 2 rooms. */
-  batteryCapacity_kWh: 630,
-  kgPerKWh: BATTERY_PRESETS['dolphin-power'].kgPerKWh,
-  maxC: BATTERY_PRESETS['dolphin-power'].maxC,
-  eurPerKWh: BATTERY_PRESETS['dolphin-power'].eurPerKWh,
-  /** [sheet] The battery is used between 10 % and 90 %; below 10 % the diesel generators take over. */
+  /** Set by `withModules`. */
+  moduleType: 'corvus-dolphin-power',
+  batteryModules: 0,
+  batteryCapacity_kWh: 0,
+  maxC: 0,
+  /** [v2] The battery is used between 10 % and 90 %; below 10 % the diesel generators take over. */
   socMin_pct: 10,
   socMax_pct: 90,
-  /** [sheet] 12 years for 630 kWh, 14 years for 840 kWh (shallower cycles). */
+  /** [v2] Years before the battery is replaced. */
   batteryLife_years: 12,
 
   // --- 3. Charging ---
   /** [zinus] Power into the ship from the 1 MW shore charger through the ZPP800. */
   charger_kW: 1000,
-  /** Plug in at every Thyborøn stop. (Today: false – a manual cable, only overnight.) */
+  /** Plug in at every Thyborøn stop. (Today: false – a manual cable, overnight only.) */
   daytimeCharging: true,
   /** [zinus] Connects in 20–45 s; 1 min per stop covers plugging in and unplugging. */
   plugTime_min: 1,
-  /** [onboard] Drawn whenever docked: hotel load + propellers holding the ferry against the ramp (daily log). */
+  /** ASSUMPTION – confirm with the operator. 60 kW drawn whenever docked, read by v2 from the daily log. */
   quayPower_kW: 60,
   /** [onboard] ≈ the ship's 790 V DC bus. */
   chargeVoltage_V: 800,
-  /** [sheet] Grid → battery. */
+  /** [v2] Grid → battery. */
   chargeEfficiency: 0.92,
 
   // --- 4. Timetable ---
-  dayType: 'summer-weekday',
+  /** The most common day: 186 a year. */
+  dayType: 'winter-weekday',
   /** [tt] Agger departs 20 min after each Thyborøn departure. */
   aggerOffset_min: 20,
   /** ASSUMPTION: busy summer days sailed non-stop every 40 min (taken out of the summer weekdays). */
   nonStopDays: 20,
 
   // --- 5. Economy (yearly, ex VAT) ---
-  /** [onboard] Daily log October 2026 × 365/27. */
+  /** [onboard] Daily log October 2026 × 365/27: what Today burns and uses in a year. */
   baselineDiesel_L: 168_000,
   baselineEnergy_MWh: 704,
   /** [onboard] Diesel per kWh from the generators. */
   litresPerKWh: 0.257,
-  /** ASSUMPTION – ask the operator. */
-  dieselPrice_krPerL: 8,
-  /** [sheet] All-in electricity price. */
+  /** UNKNOWN: not yet obtained. */
+  batteryPrice_eurPerKWh: null,
+  /** UNKNOWN: not yet obtained (the diesel price the operator actually pays). */
+  dieselPrice_krPerL: null,
+  /** [v2] All-in electricity price. */
   elPrice_krPerKWh: 1.05,
-  /** [sheet] Generator maintenance avoided per kWh no longer produced on diesel. */
+  /** [v2] Generator maintenance avoided per kWh no longer produced on diesel. */
   gensetMaint_krPerKWh: 0.2,
+  /** [v2] CO₂ per litre of diesel and per kWh from the grid. */
   co2Diesel_kgPerL: 2.68,
   co2Grid_kgPerKWh: 0.1,
+  /** [v2] Exchange rate. */
   eurToDkk: 7.46,
-  /** [sheet] Onboard DC/DC converter. */
+  /** [v2] Onboard DC/DC converter. */
   dcdc_kW: 1000,
   dcdc_eurPerKW: 105,
-  /** [sheet] Ship integration, yard and class. */
+  /** [v2] Ship integration, yard and class. */
   shipIntegration_mkr: 5.0,
-  /** [sheet] Onboard receiver for the ZPP800. */
+  /** [v2] Onboard receiver for the ZPP800. */
   receiver_mkr: 0.5,
-  /** [sheet] ZPP800 tower + 1 MW shore charger. */
+  /** [v2] ZPP800 tower + 1 MW shore charger. */
   shoreCharger_mkr: 5.0,
   /** [n1] Connection fee, level A-lav. */
   gridConnection_krPerMVA: 1_310_000,
   gridConnection_MVA: 1.05,
-  /** [sheet] Own 10/0.4 kV transformer. */
+  /** [v2] Own 10/0.4 kV transformer. */
   transformer_mkr: 0.6,
+  /** [v2] Cable from the grid to the tower. */
   cableLength_m: 500,
   cable_krPerM: 450,
+  /** [v2] Contingency on the investment and the expected grant. */
   contingency_pct: 15,
   grant_pct: 25,
   /** [n1] Yearly power charge per kW + subscription. */
   gridPowerCharge_krPerKW: 24.46,
   gridSubscription_kr: 1_700,
-  /** [sheet] Yearly O&M: 1 % of battery + tower/charger + transformer. */
+  /** [v2] Yearly O&M: 1 % of battery + tower/charger + transformer. */
   om_pct: 1,
+  /** [v2] Loan. */
   interest_pct: 3,
   loanYears: 15,
   /** [lemvig] Cars carried per year. */
   carsPerYear: 60_000,
 
   // --- 6. Weight & draught ---
-  /** Racks, cooling, cabling and fire protection on top of the battery system weight. */
+  /** ASSUMPTION – confirm with the yard or Corvus. Racks, cooling, cabling and fire protection on top of the module mass. */
   installFactor: 1.4,
-  /** [lemvig] Tonnes per cm immersion, from the operator. */
+  /** [lemvig] Tonnes per cm immersion, from the operator (the Drive TPC sheet's 4.21 is not used). */
   tpc_tPerCm: 5,
-  summerDraught_m: 2.1,
-  /** [lemvig] The route allows at most 2.4 m. */
+  /** [spec] Draught today (the GA drawing says 2.10 m summer draught; the group chose the Drive figure). */
+  draught_m: 2.2,
+  /** [lemvig] The route allows at most 2.40 m. */
   maxDraught_m: 2.4,
-  maxPayload_t: 160
+  /** [lemvig] "Total abt 6000 kgs": 6 t of extra weight allowed. */
+  maxAddedWeight_t: 6,
+  /** [lemvig] About 160 t of payload. */
+  maxPayload_t: 160,
+
+  // --- 7. Emergency ---
+  /** UNKNOWN: not yet obtained. */
+  fuelTank_L: null,
+  /** Group target: no legal source found; Lemvig Q&A says no requirement. */
+  emergencyTarget_h: 8
 };
+
+export const DEFAULTS: Params = withWeather(withModules(BASE, 96, 'corvus-dolphin-power'), 'windy');
 
 // ---------------------------------------------------------------------------
 // Scenarios
@@ -428,27 +507,22 @@ export const DEFAULTS: Params = {
 export interface Scenario {
   id: ScenarioId;
   /** A scenario only sets the battery and the charging; sailing, timetable and prices stay as they are. */
-  set: Pick<Params, 'batteryPreset' | 'batteryCapacity_kWh' | 'kgPerKWh' | 'maxC' | 'eurPerKWh' | 'batteryLife_years' | 'charger_kW' | 'daytimeCharging'>;
+  set: ModuleFields & Pick<Params, 'batteryLife_years' | 'charger_kW' | 'daytimeCharging'>;
 }
 
 export const SCENARIOS: Record<ScenarioId, Scenario> = {
   /**
-   * The ferry as it sails today: 2 × 78 kWh from 2018 and a manual 45 kVA shore cable that is only
-   * connected overnight (45 kVA × 0.95 × 0.92 = 39 kW into the ship). [danfoss] + [onboard]
+   * The ferry as it sails today: [dma] 24 PBES modules = 156 kWh, and a manual 45 kVA shore cable that
+   * is connected overnight only, never during the day (45 kVA × 0.95 × 0.92 ≈ 39 kW into the ship).
    */
   today: {
     id: 'today',
-    set: { ...batteryPresetValues('today-pbes'), batteryCapacity_kWh: 156, batteryLife_years: 12, charger_kW: 39, daytimeCharging: false }
+    set: { ...moduleFields(24, 'pbes-power65'), batteryLife_years: 12, charger_kW: 39, daytimeCharging: false }
   },
-  /** Our solution: 3 stacks per room. */
-  'solution-630': {
-    id: 'solution-630',
-    set: { ...batteryPresetValues('dolphin-power'), batteryCapacity_kWh: 630, batteryLife_years: 12, charger_kW: 1000, daytimeCharging: true }
-  },
-  /** Our solution with 4 stacks per room – needs the switchgear moved to the engine room. */
-  'solution-840': {
-    id: 'solution-840',
-    set: { ...batteryPresetValues('dolphin-power'), batteryCapacity_kWh: 840, batteryLife_years: 14, charger_kW: 1000, daytimeCharging: true }
+  /** Our solution: 96 Corvus modules (3 stacks per room) and a 1 MW charger at every Thyborøn stop. */
+  solution: {
+    id: 'solution',
+    set: { ...moduleFields(96, 'corvus-dolphin-power'), batteryLife_years: 12, charger_kW: 1000, daytimeCharging: true }
   }
 };
 
@@ -457,12 +531,12 @@ export const SCENARIO_IDS = Object.keys(SCENARIOS) as ScenarioId[];
 /** Today's ferry – the baseline every scenario is compared with. */
 export const TODAY = SCENARIOS.today.set;
 
-/** The knobs with a scenario's battery and charging applied. */
+/** The params with a scenario's battery and charging applied. */
 export function applyScenario(p: Params, id: ScenarioId): Params {
   return { ...p, ...SCENARIOS[id].set };
 }
 
-/** Which scenario the knobs currently match, or "custom". */
+/** Which scenario the params currently match, or "custom". */
 export function scenarioOf(p: Params): ScenarioId | 'custom' {
   for (const id of SCENARIO_IDS) {
     const set = SCENARIOS[id].set;

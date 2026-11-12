@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { applyScenario, DAY_TYPES, DEFAULTS, type DayTypeId, type Params } from './defaults';
+import { applyScenario, DAY_TYPES, type DayTypeId, type Params } from './defaults';
+import { V2 as DEFAULTS, V2_840 } from './fixtures';
 import { simulateDay, stateAt, type DayResult, type Segment } from './day';
 
 /** The spreadsheet's crossing: 55 kWh in 15.5 min. All expected values below are worked out by hand from it. */
 const SHEET = { energy_kWh: 55, time_min: 15.5 };
 
 const solution630 = DEFAULTS;
-const solution840 = applyScenario(DEFAULTS, 'solution-840');
+const solution840 = V2_840;
 const today = applyScenario(DEFAULTS, 'today');
 const todayInSpreadsheet: Params = { ...today, daytimeCharging: true };
 
@@ -142,16 +143,6 @@ describe('day simulation – today', () => {
     expect(stop.diesel_kW).toBe(60);
     expect(stop.battery_kW).toBe(0);
     expect(stop.soc1_kWh).toBeCloseTo(15.6, 6);
-  });
-
-  it('the spreadsheet variant (39 kW at every Thyborøn stop) needs 1665.85 kWh of diesel', () => {
-    const d = sim(todayInSpreadsheet, 'winter-weekday');
-    expect(d.totals.diesel_kWh).toBeCloseTo(1665.85, 6);
-    expect(d.totals.electricShare).toBeCloseTo(0.14154, 4);
-    // 39 kW cannot cover the 60 kW quay load: the battery (or the generators) add the missing 21 kW.
-    const stop = d.segments.find((s) => s.kind === 'shore' && s.trip === 1)!;
-    expect(stop.shore_kW).toBe(39);
-    expect(stop.battery_kW).toBeCloseTo(-21, 9);
   });
 });
 

@@ -2,7 +2,7 @@
  * Weight & draught: what the new battery adds compared with today's, and how much deeper the ferry floats.
  * The trim water (≈ 56 t) is kept constant – it is only shifted between tanks, never a weight saving.
  */
-import { TODAY, type Params } from './defaults';
+import { MODULES, TODAY, type Params } from './defaults';
 
 export interface Weight {
   /** New battery incl. racks, cooling and cabling (installation factor). */
@@ -22,11 +22,11 @@ export interface Weight {
 }
 
 export function weight(p: Params): Weight {
-  const newBattery_t = (p.batteryCapacity_kWh * p.kgPerKWh * p.installFactor) / 1000;
-  const todayBattery_t = (TODAY.batteryCapacity_kWh * TODAY.kgPerKWh * p.installFactor) / 1000;
+  const newBattery_t = (p.batteryModules * MODULES[p.moduleType].kg * p.installFactor) / 1000;
+  const todayBattery_t = (TODAY.batteryModules * MODULES[TODAY.moduleType].kg * p.installFactor) / 1000;
   const added_t = newBattery_t - todayBattery_t;
   const extraDraught_cm = p.tpc_tPerCm > 0 ? added_t / p.tpc_tPerCm : 0;
-  const newDraught_m = p.summerDraught_m + extraDraught_cm / 100;
+  const newDraught_m = p.draught_m + extraDraught_cm / 100;
   return {
     newBattery_t,
     todayBattery_t,

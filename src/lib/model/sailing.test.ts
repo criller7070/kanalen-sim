@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, type Params } from './defaults';
+import type { Params } from './defaults';
+import { V2 as DEFAULTS } from './fixtures';
 import { crossing, maxSpeed_kn, propulsionPower_kW, speedChange, speedSweep } from './sailing';
 
 const withKnobs = (over: Partial<Params>): Params => ({ ...DEFAULTS, ...over });
@@ -49,10 +50,10 @@ describe('sailing', () => {
     expect(c.energy).toBeCloseTo(-0.234, 3);
   });
 
-  it('the speed sweep covers 4–10 kn and energy rises with speed', () => {
+  it('the speed sweep covers the speed control, 2–10.5 kn, and energy rises with speed', () => {
     const s = speedSweep(DEFAULTS);
-    expect(s[0].speed_kn).toBe(4);
-    expect(s.at(-1)!.speed_kn).toBe(10);
+    expect(s[0].speed_kn).toBe(2);
+    expect(s.at(-1)!.speed_kn).toBe(10.5);
     expect(s.at(-1)!.energy_kWh).toBeGreaterThan(s[0].energy_kWh);
     expect(s.at(-1)!.time_min).toBeLessThan(s[0].time_min);
   });

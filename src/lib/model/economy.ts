@@ -16,7 +16,7 @@ export function annuity(principal: number, rate: number, years: number): number 
 }
 
 /** The battery differs from today's 156 kWh from 2018. */
-const batteryUpgraded = (p: Params) => !(p.batteryPreset === TODAY.batteryPreset && p.batteryCapacity_kWh === TODAY.batteryCapacity_kWh);
+const batteryUpgraded = (p: Params) => !(p.moduleType === TODAY.moduleType && p.batteryModules === TODAY.batteryModules);
 /** The charger is bigger than today's 39 kW shore cable. */
 const chargerUpgraded = (p: Params) => p.charger_kW > TODAY.charger_kW;
 
@@ -42,7 +42,7 @@ export interface Investment {
 export function investment(p: Params): Investment {
   const ship = batteryUpgraded(p);
   const shore = chargerUpgraded(p);
-  const battery_kr = ship ? p.batteryCapacity_kWh * p.eurPerKWh * p.eurToDkk : 0;
+  const battery_kr = ship ? p.batteryCapacity_kWh * (p.batteryPrice_eurPerKWh ?? 0) * p.eurToDkk : 0;
   const shipIntegration_kr = ship ? p.shipIntegration_mkr * 1e6 : 0;
   const dcdc_kr = shore ? p.dcdc_kW * p.dcdc_eurPerKW * p.eurToDkk : 0;
   const receiver_kr = shore ? p.receiver_mkr * 1e6 : 0;
@@ -154,7 +154,7 @@ export function economy(p: Params, electricShare: number = simulateYear(p).elect
     };
 
   const y = yearly(p, inv, electricShare);
-  const dieselSaving_kr = y.dieselAvoided_L * p.dieselPrice_krPerL;
+  const dieselSaving_kr = y.dieselAvoided_L * (p.dieselPrice_krPerL ?? 0);
   const netYearlySaving_kr = dieselSaving_kr + y.other_kr;
   const loanPayment_kr = annuity(inv.net_kr, p.interest_pct / 100, p.loanYears);
   const netYearlyCost_kr = loanPayment_kr - netYearlySaving_kr;
