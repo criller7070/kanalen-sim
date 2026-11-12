@@ -1,0 +1,122 @@
+<script lang="ts">
+  /**
+   * Detail B: the two existing battery rooms enlarged, with the modules in stacks of 16. A `<g>` drawn inside the
+   * ship profile's SVG, so it shares its scale. The rooms keep their size; a fourth stack packs the stacks closer.
+   */
+  import { num } from '$lib/app/format';
+  import { BATTERY_ROOMS } from '$lib/model/defaults';
+  import { filled, roomStacks } from './geometry';
+
+  let { modules, soc_pct, kWh }: { modules: number; soc_pct: number; kWh: number } = $props();
+
+  const ROOM_W = 94;
+  const GAP = 10;
+  const TOP = 54;
+  const PITCH_Y = 7.2;
+  const PER = BATTERY_ROOMS.modulesPerStack;
+  const BOTTOM = TOP + 128;
+  const level = (pct: number) => BOTTOM - PER * PITCH_Y * (pct / 100);
+
+  const rooms = $derived(roomStacks(modules));
+  const NAMES = ['Thyborøn end', 'Agger end'];
+
+  /** Stack cells across a room: three stacks sit wide apart, four closer. */
+  function cells(n: number) {
+    const pitch = (ROOM_W - 10) / Math.max(3, n);
+    const w = pitch * 0.58;
+    return Array.from({ length: n }, (_, i) => ({ x: 5 + pitch * i + (pitch - w) / 2, w }));
+  }
+</script>
+
+<g class="detail-b">
+  <text x="0" y="0" class="lbl label">Detail B · battery rooms</text>
+  <text x="0" y="30" class="val">{num(soc_pct)} %<tspan class="note" dx="5">charged · {num(kWh)} kWh</tspan></text>
+
+  {#each rooms as stacks, r (r)}
+    {@const x0 = r * (ROOM_W + GAP)}
+    {@const cs = cells(stacks.length)}
+    <g transform="translate({x0},0)">
+      <rect class="room" x="0" y={TOP} width={ROOM_W} height={BOTTOM - TOP + 6} />
+      {#each stacks as count, s (s)}
+        {@const c = cs[s]}
+        {@const on = filled(Array(count), soc_pct)}
+        <g class="stack">
+          {#each Array(count) as _, i (i)}
+            <rect class="module" class:on={i < on} x={c.x} y={BOTTOM - (i + 1) * PITCH_Y} width={c.w} height="5.6" />
+          {/each}
+          <rect class="frame" x={c.x - 2} y={BOTTOM - PER * PITCH_Y - 3} width={c.w + 4} height={PER * PITCH_Y + 5} />
+        </g>
+      {/each}
+      <text x={ROOM_W / 2} y={BOTTOM + 22} text-anchor="middle" class="lbl room-name">{NAMES[r]}</text>
+    </g>
+  {/each}
+
+  {#each [{ pct: 90, cls: 'max' }, { pct: 10, cls: 'min' }] as h (h.pct)}
+    <line class="hl {h.cls}" x1="-4" x2={2 * ROOM_W + GAP + 4} y1={level(h.pct)} y2={level(h.pct)} />
+    <text class="hl-text {h.cls}" x="-8" y={level(h.pct) + 3.5} text-anchor="end">{h.pct} %</text>
+  {/each}
+</g>
+
+<style>
+  .label {
+    font-size: 13px;
+    fill: var(--ink-2);
+  }
+
+  .val {
+    font: 600 31px var(--text);
+    fill: var(--ink);
+  }
+
+  .note {
+    font: 500 14px var(--text);
+    fill: var(--ink-2);
+  }
+
+  .room {
+    fill: #fff;
+    stroke: var(--ink);
+    stroke-width: 1.4;
+  }
+
+  .module {
+    fill: #fff;
+    stroke: var(--hair);
+    stroke-width: 0.8;
+  }
+
+  .module.on {
+    fill: var(--charge);
+    stroke: var(--charge);
+  }
+
+  .frame {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1;
+  }
+
+  .room-name {
+    font-size: 10px;
+    fill: var(--ink-2);
+  }
+
+  .hl {
+    stroke: var(--ink-2);
+    stroke-width: 0.8;
+    stroke-dasharray: 3 3;
+  }
+
+  .hl.min {
+    stroke: var(--red);
+  }
+
+  .hl-text {
+    font: 500 10px var(--text);
+    fill: var(--ink-2);
+  }
+
+  .hl-text.min {
+    fill: var(--red);
+  }
+</style>

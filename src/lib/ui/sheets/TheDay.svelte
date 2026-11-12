@@ -6,6 +6,13 @@
   import Verdict from '../Verdict.svelte';
   import TitleBlock from '../TitleBlock.svelte';
   import Notes, { type Note } from '../Notes.svelte';
+  import ShipProfile from '../ship/ShipProfile.svelte';
+  import { stillScene, stopMinutes } from '../ship/scene';
+  import { stateAt } from '$lib/model/day';
+  import { charging } from '$lib/model/charging';
+
+  /** The moment shown until the clock arrives (Task 10): 08:45, docked at Thyborøn and charging. */
+  const T = 525;
 
   /** Short forms of the sources in `WEATHER`, to fit the notes strip. */
   const WEATHER_NOTE: Record<WeatherId, string> = {
@@ -17,6 +24,11 @@
   const b = $derived(app.b);
   const dayLabel = $derived(UI_DAY_TYPES.find((d) => d.id === b.dayType)?.label.toLowerCase() ?? '');
   const subtitle = $derived(`Thyborøn – Agger · ${dayLabel}, ${WEATHER[b.weather].label.toLowerCase()} · your scenario`);
+
+  const live = $derived(stateAt(app.dayB, T));
+  const minutes = $derived(stopMinutes(app.rowsB, T));
+  /** Timetable warnings sit under the verdict; the rest are drawn where they belong on the ship. */
+  const verdictNotes = $derived(app.warningsB.filter((x) => x.id === 'late' || x.id === 'speed-cap'));
 
   const noteKeys: Note[] = $derived([
     { n: 1, text: `${num(WEATHER[b.weather].crossing_kWh, Number.isInteger(WEATHER[b.weather].crossing_kWh) ? 0 : 1)} kWh per crossing at 10.5 kn: ${WEATHER_NOTE[b.weather]}` },
@@ -31,8 +43,26 @@
   {/snippet}
 
   <div class="day">
-    <!-- The ship profile and Detail B go here (Task 8). -->
-    <section class="drawing" aria-label="Side profile of Kanalen"></section>
+    <section class="drawing" aria-label="Side profile of Kanalen">
+      <ShipProfile
+        {live}
+        p={b}
+        w={app.weightB}
+        scene={stillScene(live)}
+        charge_kW={charging(b).power_kW}
+        stopMinutes={minutes}
+        warnings={app.warningsB}
+      />
+      {#if verdictNotes.length}
+        <ul class="verdict-notes" aria-label="Warnings">
+          {#each verdictNotes as n (n.id)}
+            <li>
+              <svg viewBox="0 0 12 11" aria-hidden="true"><path d="M6 0.5 11.5 10.5H0.5Z" /></svg>{n.text}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </section>
 
     <div class="band">
       <section aria-labelledby="keyplan-h">
@@ -73,6 +103,32 @@
   .drawing {
     position: relative;
     min-height: 0;
+  }
+
+  .verdict-notes {
+    position: absolute;
+    top: 0.25rem;
+    right: 1.625rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: right;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    /* Amber, darkened for contrast on the paper. */
+    color: #a9531b;
+  }
+
+  .verdict-notes li + li {
+    margin-top: 0.125rem;
+  }
+
+  .verdict-notes svg {
+    width: 0.75rem;
+    height: 0.6875rem;
+    margin-right: 0.375rem;
+    vertical-align: -0.0625rem;
+    fill: var(--amber);
   }
 
   .band {
