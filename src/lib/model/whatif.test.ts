@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyScenario, DEFAULTS } from './defaults';
-import { batterySweep, chargerSweep, plateau } from './whatif';
+import { batterySweep, chargerSweep, lateSpeeds, plateau } from './whatif';
 
 describe('battery sweep', () => {
   it('21 points, plateau reached by 120 on a non-stop day, all inside 6 t', () => {
@@ -50,5 +50,35 @@ describe('plateau', () => {
 
   it('is null for an empty sweep', () => {
     expect(plateau([])).toBeNull();
+  });
+});
+
+describe('speed sweep', () => {
+  it('speeds below the timetable limit are flagged late', () => {
+    const late = lateSpeeds(DEFAULTS);
+    expect(late).toContain(2);
+    expect(late).not.toContain(10.5);
+  });
+
+  it('the late speeds are the slow end of the control, with no gaps', () => {
+    const late = lateSpeeds(DEFAULTS);
+    expect(late[0]).toBe(2);
+    expect(Math.max(...late)).toBeLessThan(7);
+    for (let i = 1; i < late.length; i++) expect(late[i]).toBeCloseTo(late[i - 1] + 0.5, 9);
+  });
+});
+
+describe('what the sweeps carry for the charts', () => {
+  it('every battery point says how many round trips there are, so trips on battery can be a share', () => {
+    const s = batterySweep(DEFAULTS);
+    expect(s.every((x) => x.trips === 15)).toBe(true);
+  });
+
+  it('every charger point gives the charging power, capped where the battery limits it', () => {
+    const s = chargerSweep(DEFAULTS);
+    const at = (kW: number) => s.find((x) => x.charger_kW === kW)!;
+    expect(at(500).power_kW).toBe(500);
+    expect(at(1000).power_kW).toBeCloseTo(1.4 * DEFAULTS.batteryCapacity_kWh, 0);
+    expect(at(1000).cLimited).toBe(true);
   });
 });

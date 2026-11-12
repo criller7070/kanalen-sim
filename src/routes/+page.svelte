@@ -7,6 +7,7 @@
   import Sheet from '$lib/ui/Sheet.svelte';
   import TheDay from '$lib/ui/sheets/TheDay.svelte';
   import Route from '$lib/ui/sheets/Route.svelte';
+  import WhatIf from '$lib/ui/sheets/WhatIf.svelte';
 
   let ready = $state(false);
 
@@ -15,6 +16,9 @@
     // A time in the address (?t=06:06) opens the day at that minute.
     const t = parseTime(new URLSearchParams(location.search).get('t'));
     if (t !== null) clock.seek(t);
+    // ?sheet=whatif opens that sheet (for screenshots); like ?t it is read once and not written back.
+    const sheet = SHEETS.find((x) => x.id === new URLSearchParams(location.search).get('sheet'));
+    if (sheet) app.go(sheet.id);
     ready = true;
   });
 
@@ -53,7 +57,9 @@
   <TheDay />
 {:else if app.sheet === 'route'}
   <Route />
+{:else if app.sheet === 'whatif'}
+  <WhatIf />
 {:else}
-  <!-- Filled in by Tasks 14–16. -->
+  <!-- Filled in by Tasks 15–16. -->
   <Sheet title={label}><div></div></Sheet>
 {/if}

@@ -8,6 +8,8 @@ export interface BatteryPoint {
   modules: number;
   electricShare: number;
   tripsOnBattery: number;
+  /** Round trips in the chosen day. */
+  trips: number;
   added_t: number;
   withinWeight: boolean;
 }
@@ -15,6 +17,8 @@ export interface BatteryPoint {
 export interface ChargerPoint {
   charger_kW: number;
   electricShare: number;
+  /** Charging power into the ship (kW), the charger's, or the battery's C-rate limit when that is lower. */
+  power_kW: number;
   /** The battery's C-rate, not the charger, limits the charging power. */
   cLimited: boolean;
 }
@@ -32,6 +36,7 @@ export function batterySweep(p: Params, from = MODULE_RANGE.min, to = MODULE_RAN
       modules,
       electricShare: day.totals.electricShare,
       tripsOnBattery: day.trips.filter((t) => t.diesel_kWh <= 1e-9).length,
+      trips: day.trips.length,
       added_t: w.added_t,
       withinWeight: w.withinWeight
     });
@@ -46,7 +51,8 @@ export function chargerSweep(p: Params, from = CHARGER_RANGE.min, to = CHARGER_R
   for (let i = 0; i <= steps; i++) {
     const charger_kW = from + i * step;
     const q = { ...p, charger_kW };
-    points.push({ charger_kW, electricShare: simulateDay(q).totals.electricShare, cLimited: charging(q).cLimited });
+    const c = charging(q);
+    points.push({ charger_kW, electricShare: simulateDay(q).totals.electricShare, power_kW: c.power_kW, cLimited: c.cLimited });
   }
   return points;
 }
@@ -56,4 +62,18 @@ export function plateau<T extends { electricShare: number }>(pts: T[]): T | null
   if (!pts.length) return null;
   const best = Math.max(...pts.map((x) => x.electricShare));
   return pts.find((x) => x.electricShare >= best - 0.001) ?? null;
+}
+
+/**
+ * The speeds on the speed control (every 0.5 kn, 2–10.5) at which the chosen day has late departures: the
+ * ferry can't keep the timetable. Everything else about the day is as chosen.
+ */
+export function lateSpeeds(p: Params, from_kn = 2, to_kn = 10.5, step_kn = 0.5): number[] {
+  const late: number[] = [];
+  const steps = Math.round((to_kn - from_kn) / step_kn);
+  for (let i = 0; i <= steps; i++) {
+    const cruiseSpeed_kn = Math.round((from_kn + i * step_kn) * 100) / 100;
+    if (simulateDay({ ...p, cruiseSpeed_kn }).totals.lateDepartures > 0) late.push(cruiseSpeed_kn);
+  }
+  return late;
 }

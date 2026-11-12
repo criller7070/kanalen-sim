@@ -21,6 +21,10 @@
     to: number;
     label: string;
     fill: string;
+    /** Where the label sits; the top is where the cursor's label is too. */
+    labelAt?: 'top' | 'bottom';
+    /** Label colour; amber by default, for the rush and late bands. */
+    labelFill?: string;
   }
   export interface HLine {
     y: number;
@@ -66,7 +70,9 @@
 
   /** px per rem, re-read whenever the box resizes (the sheet scales with the window). */
   const rem = $derived(w > 0 && typeof document !== 'undefined' ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 16);
-  const m = $derived({ l: 1.75 * rem, r: 0.5 * rem, t: 0.5 * rem, b: 1.125 * rem });
+  /** A four-character label ('1000') needs a wider left margin than the usual two or three. */
+  const yWide = $derived(Math.max(0, ...y.ticks.map((v) => y.format(v).length)) >= 4);
+  const m = $derived({ l: (yWide ? 2.25 : 1.75) * rem, r: 0.5 * rem, t: 0.5 * rem, b: 1.125 * rem });
   const sx = $derived(linear(x.min, x.max, m.l, Math.max(m.l, w - m.r)));
   const sy = $derived(linear(y.min, y.max, Math.max(m.t, h - m.b), m.t));
   const toX = $derived(linear(m.l, Math.max(m.l + 1, w - m.r), x.min, x.max));
@@ -137,7 +143,11 @@
 
       {#each bands as b, i (i)}
         <rect class="band" x={sx(Math.max(b.from, x.min))} y={m.t} width={Math.max(0, sx(Math.min(b.to, x.max)) - sx(Math.max(b.from, x.min)))} height={Math.max(0, sy(y.min) - m.t)} fill={b.fill} />
-        <text class="band-l lbl" x={sx(Math.max(b.from, x.min)) + 0.25 * rem} y={m.t + 0.75 * rem}>{b.label}</text>
+        {@const bx0 = sx(Math.max(b.from, x.min))}
+        {@const bx1 = sx(Math.min(b.to, x.max))}
+        <!-- A label wider than its band hangs left from the band's right edge instead of running out of the chart. -->
+        {@const fits = b.label.length * 0.5 * rem <= bx1 - bx0}
+        <text class="band-l lbl" style:fill={b.labelFill} text-anchor={fits ? 'start' : 'end'} x={fits ? bx0 + 0.25 * rem : bx1 - 0.25 * rem} y={b.labelAt === 'bottom' ? sy(y.min) - 0.375 * rem : m.t + 0.75 * rem}>{b.label}</text>
       {/each}
 
       {#each y.ticks as v (v)}
@@ -161,12 +171,12 @@
       <line class="axis" x1={m.l} x2={m.l} y1={m.t} y2={sy(y.min)} />
       {#each x.ticks as v (v)}
         <line class="axis" x1={sx(v)} x2={sx(v)} y1={sy(y.min)} y2={sy(y.min) + 0.25 * rem} />
-        <text class="xtick" x={sx(v)} y={h - 0.125 * rem}>{x.format(v)}</text>
+        <text class="xtick" x={sx(v)} y={h - 0.125 * rem} text-anchor={sx(v) > w - 1.25 * rem ? 'end' : 'middle'}>{x.format(v)}</text>
       {/each}
 
       {#if marker}
         <circle class="marker" cx={sx(marker.x)} cy={sy(marker.y)} r={0.22 * rem} />
-        <text class="marker-l" x={sx(marker.x)} y={sy(marker.y) + 1 * rem}>{marker.label}</text>
+        <text class="marker-l" x={sx(marker.x)} y={sy(marker.y) + 1 * rem} text-anchor={sx(marker.x) > w - 4 * rem ? 'end' : sx(marker.x) < m.l + 4 * rem ? 'start' : 'middle'}>{marker.label}</text>
       {/if}
 
       {#if hover !== null}
@@ -233,10 +243,6 @@
     text-anchor: end;
   }
 
-  .xtick {
-    text-anchor: middle;
-  }
-
   .band-l {
     font-size: 0.625rem;
     fill: #a9531b;
@@ -256,7 +262,6 @@
   .marker-l {
     font-size: 0.6875rem;
     font-weight: 600;
-    text-anchor: middle;
     fill: var(--ink);
     paint-order: stroke;
     stroke: var(--paper);
