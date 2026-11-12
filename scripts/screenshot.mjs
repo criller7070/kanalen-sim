@@ -5,7 +5,7 @@
  *
  *   node scripts/screenshot.mjs <waitMs> <w> <h> <url> <out.png> [<url> <out.png> ...]
  *
- * Uses Chrome (or Edge) from the usual install paths; set CHROME to override. Needs Node 22 (global WebSocket).
+ * Uses Chrome (or Edge) from the usual install paths; set CHROME to override. Needs Node 22 or newer (global WebSocket).
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';

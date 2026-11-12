@@ -204,7 +204,7 @@
     margin-left: 0.3125rem;
     padding: 0.0625rem 0.1875rem;
     border: 1px solid currentColor;
-    font-size: 0.5625rem;
+    font-size: 0.625rem;
     vertical-align: 0.0625rem;
   }
 

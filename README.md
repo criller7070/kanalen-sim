@@ -1,94 +1,80 @@
-# Kanalen e-ferry simulator
+# Kanalen simulator
 
-A small static web app for DTU Innovation Pilot, Group 15: turn the knobs (speed, battery, chargers, voltage,
-timetable, prices) for electrifying the Thyborøn–Agger ferry *Kanalen* and immediately see crossing time,
-energy, battery state through a day, diesel use, costs and weight/draught.
+A simulator for electrifying M/F Kanalen, the double-ended car ferry between Thyborøn and Agger. It runs a
+real day of service trip by trip and shows whether a bigger battery and one fast charger at Thyborøn can carry
+the ferry, and what that costs in weight, charging time, diesel and money. It is drawn like the ferry's own
+general-arrangement drawing and runs entirely in the browser, so the site is a static page on GitHub Pages.
+Built by DTU Innovation Pilot group 15 for Lemvig Kommune. The figures are estimates, not official numbers.
 
-Prototype for Lemvig Kommune – estimates only, not official figures.
+## How to present
 
-**Stack:** SvelteKit 2 + Svelte 5 (runes) + TypeScript · SMUI 9 (Svelte Material UI) · Chart.js · Vitest ·
-`@sveltejs/adapter-static` → GitHub Pages. No backend: the whole scenario lives in the URL.
+1. Open the site. It starts on **The day**: the ferry, the battery over the day and the departure schedule,
+   with a plate that says in one line whether the day works.
+2. Change the **six controls** in the title block. There are no others, on purpose:
+   - **Battery:** 80 to 120 modules of 6.56 kWh.
+   - **Charger at Thyborøn:** 100 to 1000 kW.
+   - **Speed:** 2 to 10.5 knots.
+   - **Type of day:** winter weekday, summer weekday, Saturday, Sunday or non-stop.
+   - **Weather:** calm, normal or windy.
+   - **Compare:** puts today's ferry (A) above your scenario (B), with a line for the difference.
+3. **Play the day:** press space to start or stop, and ←/→ to step 15 minutes. The ship, the battery chart, the
+   departure schedule and the maps all follow the same clock. Click the chart to jump to a time.
+4. **Share link** in the title block copies a link to exactly what is on screen. Open it and you get the same
+   controls and sheet.
+5. Use the tabs to move between the sheets:
+   - **The day:** the main sheet.
+   - **Route:** the sea chart with the moving ferry, and the depth under the keel.
+   - **What if:** your scenario while speed, battery or charger changes.
+   - **Economy:** the figures we know, the ones we don't, and the break-even.
+   - **Emergency:** the rules checklist, endurance and reserve (not a regulatory assessment).
+   - **Assumptions & sources:** every number, where it comes from and what the model leaves out.
 
-## Run it
+Prices that are not known yet show as "Unknown" with the reason. Nothing is filled in with a guess.
 
-Requires Node 20+ and npm.
+## Run it on your PC
+
+Needs Node.js 24 or newer.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm test           # model + URL-state tests (Vitest)
-npm run check      # type-check (svelte-check)
-npm run build      # static site in ./build
-npm run preview    # serve ./build locally
+npm run dev
 ```
 
-`npm run dev` and `npm run build` first run `npm run theme`, which compiles the Material theme
-(`src/theme/`) into `static/smui.css` and `static/smui-dark.css`. The Sass deprecation warnings it prints
-come from SMUI itself and are harmless.
+Open <http://localhost:5173>. The maps need an internet connection; the rest works without one.
 
-## Change default values
+## Working on it
 
-Everything you are likely to edit is in **`src/lib/defaults.ts`**:
+```bash
+npm test           # model, store and chart logic tests (Vitest)
+npm run check      # svelte-check and TypeScript
+npm run build      # static site into build/ (BASE_PATH sets the GitHub Pages base path)
+npm run preview    # serve the build
+node scripts/screenshot.mjs <waitMs> <w> <h> <url> <out.png> [<url> <out.png> …]   # real-time screenshots
+```
 
-| What | Where in `defaults.ts` |
+| Doc | Read it when you want to |
 |---|---|
-| Starting value of every knob (what "Reset to defaults" restores) | `DEFAULTS` |
-| Battery chemistry presets (kg/kWh, max C, €/kWh, cycle life) | `CHEMISTRIES` |
-| Timetable per day type and days per year | `TIMETABLE` |
-| Today's ferry (the Economy baseline) | `TODAY` |
-| Scenario buttons in the top bar | `PRESETS` |
-| Connector ratings (Zinus ZPP800) | `CONNECTOR` |
-| Lemvig budget context (maintenance, dredging, budget) | `BUDGET_CONTEXT` |
+| [docs/architecture.md](docs/architecture.md) | understand how the model, the store, the clock and the sheets fit together, or how the link keeps its state |
+| [docs/model.md](docs/model.md) | know exactly how the day, the charging, the weight, the economy and the emergency figures are worked out, and where each rule lives |
+| [docs/ui.md](docs/ui.md) | change a sheet, the ship drawing, a chart, the map, or the look and feel |
+| [docs/sources.md](docs/sources.md) | find where a number comes from, and which source wins when two disagree |
+| [docs/testing.md](docs/testing.md) | write tests, see what they guard, or take the screenshots for a visual check |
+| [docs/deployment.md](docs/deployment.md) | publish the site, or see what happens when the map service is down |
+| [docs/decisions.md](docs/decisions.md) | know why things are the way they are, and what was left out on purpose |
+| [docs/backlog.md](docs/backlog.md) | see the bugs, changes, ideas and missing numbers the group has noted |
 
-Slider ranges, labels, units, tooltip texts and which knobs carry the "Assumption – ask Lemvig" chip are in
-`src/lib/knobs.ts`. The physics and economics are pure functions in `src/lib/model.ts`; if you change a
-formula, run `npm test`. The acceptance tests in `src/lib/model.test.ts` pin the known numbers.
+[CLAUDE.md](CLAUDE.md) is the short version for AI coding assistants. Every number the model uses is in
+`src/lib/model/defaults.ts`, each with its source. Three are still unknown and are `null` there, so the
+simulator shows "Unknown" until you fill them in:
 
-## Deploy to GitHub Pages
+- `batteryPrice_eurPerKWh`: the price of the battery.
+- `dieselPrice_krPerL`: the price of diesel.
+- `fuelTank_L`: the volume of the fuel tank.
 
-1. Create a GitHub repository and push this folder to its `main` branch.
-2. In the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. Every push to `main` runs `.github/workflows/deploy.yml`: it installs dependencies, runs the tests, builds
-   with `BASE_PATH=/<repo-name>` and publishes `build/`.
-4. The site appears at `https://<user>.github.io/<repo-name>/`. Share scenarios with the **Copy link** button.
+## The map
 
-To deploy somewhere else (Netlify, Vercel, any static host) run `npm run build` and upload `build/`. Leave
-`BASE_PATH` unset when the site is served from the domain root.
-
-## How scenarios are shared
-
-Every knob that differs from its default is written to the query string (debounced), e.g.
-`?batteryCapacity_kWh=500&thyboron_kVA=750&tab=day`. Opening the link reproduces the scenario. Invalid values
-in a link are ignored. **Export CSV** downloads the crossing-by-crossing table of the day being simulated.
-
-## Project layout
-
-```
-src/lib/defaults.ts       all default values, chemistries, timetable, presets
-src/lib/knobs.ts          slider ranges, labels, units, sources
-src/lib/model.ts          the model (pure functions) + warnings
-src/lib/model.test.ts     acceptance tests and model checks
-src/lib/urlState.ts       scenario ⇄ query string (+ tests)
-src/lib/sim.svelte.ts     the reactive store the UI reads
-src/lib/components/       Knob, LineChart, SummaryBar, Warnings, …
-src/lib/tabs/             one component per tab
-src/routes/+page.svelte   page shell: presets, actions, tabs, URL sync
-src/theme/                Material colours (light + dark)
-```
-
-## Modelling choices worth knowing
-
-- **Propulsion:** P(v) = 446 kW · (v / 8 kn)³ (exponent adjustable), calibrated so a crossing at 8 kn takes
-  ≈ 11.7 min and ≈ 90 kWh. The current changes speed over ground only.
-- **Day simulation:** the battery starts full (socMax). Shore power covers the 40 kW dock load first and the
-  rest charges the battery after the connection time. Below socMin the diesel generators cover the shortfall.
-  A late arrival delays the next departure; dock stops with no time left are flagged with a suggested headway.
-- **Slow when slack:** a round trip sails at the slow speed when the next Thyborøn departure is ≥ 50 min away
-  (`SLACK_HEADWAY_MIN`).
-- **Overnight:** assumes no load while laid up; checks the Thyborøn charger can refill the battery before the
-  first departure.
-- **Economy baseline ("today"):** 156 kWh battery and 45 kVA at Thyborøn on the same timetable and cruise
-  speed, without slow-when-slack, so slowing down shows up as a saving of the scenario.
-- **CAPEX:** battery, inverter (sized to the largest charging power into the battery) and ship integration
-  only when the battery differs from today's; quay costs only where the charger is bigger than today's.
-  The grant reduces the financed amount; the battery reserve is battery cost ÷ lifetime.
+The key plan on The day and the chart on Route are drawn by [MapLibre](https://maplibre.org) 6.17. It loads
+the Open Waters sea chart (depth shading, contours, soundings, buoys and lights). If that style can't be
+loaded, the map switches to OpenFreeMap with the OpenSeaMap seamarks on top and says so. If that fails too, or
+the browser has no WebGL, the map shows a quiet "Map unavailable" and the rest of the sheet keeps working. The
+depth profile needs the sea chart, so on the fallback it says it is unavailable.
