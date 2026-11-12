@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASSUMPTIONS, SUPPLIERS } from './assumptions';
+import { ASSUMPTIONS, FORMULAS, GROUPS, LIMITATIONS, NOT_REGULATORY, STATUS_LABEL, SUPPLIERS } from './assumptions';
 
 const byKey = (key: string) => ASSUMPTIONS.find((a) => a.key === key);
 
@@ -74,5 +74,36 @@ describe('supplier facts', () => {
   it('says the towers are connectors and the cabinet supplies the power', () => {
     expect(SUPPLIERS[2].role).toMatch(/power/i);
     expect(SUPPLIERS[0].role).toMatch(/connector/i);
+  });
+});
+
+describe('the assumptions sheet content', () => {
+  it('every entry belongs to a group, and the groups sit together in the order of GROUPS', () => {
+    for (const a of ASSUMPTIONS) expect(GROUPS, a.key).toContain(a.group);
+    const order = ASSUMPTIONS.map((a) => GROUPS.indexOf(a.group));
+    expect(order).toEqual([...order].sort((x, y) => x - y));
+    for (const g of GROUPS) expect(ASSUMPTIONS.some((a) => a.group === g), g).toBe(true);
+  });
+
+  it('every status has a label', () => {
+    expect(STATUS_LABEL).toEqual({ measured: 'Measured', source: 'Source', assumption: 'Assumption', unknown: 'Unknown' });
+  });
+
+  it('lists the formulas of spec 7.1, 7.3 and 7.5 with the numbers from defaults.ts', () => {
+    const text = FORMULAS.map((f) => f.formula).join(' ');
+    expect(text).toContain('P_ref × (v ÷ 10.5)³');
+    expect(text).toContain('748 kW');
+    expect(text).toContain('2.5 min');
+    expect(text).toContain('1.4 × capacity');
+    expect(text).toContain('60 kW');
+    expect(text).toContain('× 1.4');
+    expect(text).toContain('5 t/cm');
+    expect(FORMULAS.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('states the limitations, including that nothing here is a regulatory or naval-architecture assessment', () => {
+    expect(LIMITATIONS.length).toBeGreaterThanOrEqual(6);
+    expect(LIMITATIONS.join(' ')).toMatch(/naval-architecture/);
+    expect(NOT_REGULATORY).toBe('This is not a regulatory assessment.');
   });
 });

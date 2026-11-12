@@ -3,6 +3,7 @@ import { formatClock, type ScheduleRow } from '../model/schedule';
 import type { LiveState } from '../model/day';
 import type { Economy, Investment } from '../model/economy';
 import type { Params } from '../model/defaults';
+import type { Emergency, LegalCheck } from '../model/emergency';
 
 export function num(x: number, decimals = 0): string {
   if (!Number.isFinite(x)) return x > 0 ? '∞' : '–';
@@ -188,4 +189,23 @@ export function priceRows(p: Params): Figure[] {
   const euro = (v: number) => `€${num(v, v % 1 ? 2 : 0)} per kWh`;
   const perLitre = (v: number) => `${num(v, v % 1 ? 2 : 0)} kr per litre`;
   return [figure('Battery price', p.batteryPrice_eurPerKWh, euro, 'not yet obtained'), figure('Diesel price the operator pays', p.dieselPrice_krPerL, perLitre, 'not yet obtained')];
+}
+
+/** The Emergency sheet's endurance line: hours on the fuel tank, or "Not verified" while the tank is unknown. */
+export function enduranceLine(em: Emergency): string {
+  return em.verified && em.endurance_h !== null ? `${num(em.endurance_h, 1)} h of diesel-only sailing` : 'Not verified – fuel tank capacity unknown';
+}
+
+const crossings = (n: number) => `${n} crossing${n === 1 ? '' : 's'}`;
+
+/** "4 crossings at the day's lowest point · 6 crossings after the last departure": the battery's reserve for an unscheduled trip. */
+export function reserveLine(em: Emergency): string {
+  const low = em.unscheduledAtLowest === 0 ? 'No crossing' : crossings(em.unscheduledAtLowest);
+  const after = em.unscheduledAfterLast === 0 ? 'none' : crossings(em.unscheduledAfterLast);
+  return `${low} at the day's lowest point · ${after} after the last departure`;
+}
+
+/** The legal checklist's badge. Never "compliant" or "approved": only that nothing changes, or that we have not verified it. */
+export function legalBadge(status: LegalCheck['status']): string {
+  return status === 'unchanged' ? 'Unchanged' : 'Not verified';
 }

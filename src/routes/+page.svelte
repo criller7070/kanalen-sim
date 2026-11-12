@@ -4,11 +4,12 @@
   import { app, SHEETS } from '$lib/app/state.svelte';
   import { decodeState, encodeState, scenariosFromUrl } from '$lib/app/url';
   import { clock, dayKey, dayWindow, parseTime } from '$lib/app/clock.svelte';
-  import Sheet from '$lib/ui/Sheet.svelte';
   import TheDay from '$lib/ui/sheets/TheDay.svelte';
   import Route from '$lib/ui/sheets/Route.svelte';
   import WhatIf from '$lib/ui/sheets/WhatIf.svelte';
   import Economy from '$lib/ui/sheets/Economy.svelte';
+  import Emergency from '$lib/ui/sheets/Emergency.svelte';
+  import Assumptions from '$lib/ui/sheets/Assumptions.svelte';
 
   let ready = $state(false);
 
@@ -49,7 +50,6 @@
     return () => clearTimeout(timer);
   });
 
-  const label = $derived(SHEETS.find((s) => s.id === app.sheet)?.label ?? '');
 </script>
 
 <svelte:window onkeydown={onkey} />
@@ -62,7 +62,8 @@
   <WhatIf />
 {:else if app.sheet === 'economy'}
   <Economy />
+{:else if app.sheet === 'emergency'}
+  <Emergency />
 {:else}
-  <!-- Filled in by Task 16. -->
-  <Sheet title={label}><div></div></Sheet>
+  <Assumptions />
 {/if}

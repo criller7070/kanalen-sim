@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { applyScenario, DEFAULTS, type Params } from '../model/defaults';
 import { simulateDay } from '../model/day';
 import { scheduleRows } from '../model/schedule';
-import { businessCase, chargeCell, dayFacts, fmtMaybe, investmentItems, kr, knownFigures, lowestLine, momentLine, momentParts, num, priceRows, verdictLines } from './format';
+import { businessCase, chargeCell, enduranceLine, legalBadge, reserveLine, dayFacts, fmtMaybe, investmentItems, kr, knownFigures, lowestLine, momentLine, momentParts, num, priceRows, verdictLines } from './format';
 import { economy } from '../model/economy';
+import { emergency } from '../model/emergency';
 import { simulateYear } from '../model/year';
 import { stateAt } from '../model/day';
 
@@ -150,5 +151,28 @@ describe('the Economy sheet figures', () => {
     const [battery, diesel] = priceRows({ ...DEFAULTS, batteryPrice_eurPerKWh: 700, dieselPrice_krPerL: 8 });
     expect(battery.value).toBe('€700 per kWh');
     expect(diesel.value).toBe('8 kr per litre');
+  });
+});
+
+describe('the Emergency sheet lines', () => {
+  const em = emergency(DEFAULTS, simulateDay(DEFAULTS));
+
+  it('endurance reads "Not verified – fuel tank capacity unknown" until the tank is known', () => {
+    expect(enduranceLine(em)).toBe('Not verified – fuel tank capacity unknown');
+  });
+
+  it('with a known tank the endurance is hours, against the target', () => {
+    expect(enduranceLine({ ...em, endurance_h: 12.46, verified: true })).toBe('12.5 h of diesel-only sailing');
+  });
+
+  it('the reserve line gives the crossings at the lowest point of the day and after the last departure', () => {
+    expect(reserveLine(em)).toMatch(/^4 crossings at the day's lowest point · [0-9]+ crossings? after the last departure$/);
+    expect(reserveLine({ ...em, unscheduledAtLowest: 1, unscheduledAfterLast: 1 })).toBe("1 crossing at the day's lowest point · 1 crossing after the last departure");
+    expect(reserveLine({ ...em, unscheduledAtLowest: 0, unscheduledAfterLast: 0 })).toBe("No crossing at the day's lowest point · none after the last departure");
+  });
+
+  it('the legal badge says Unchanged or Not verified, never "compliant" or "approved"', () => {
+    expect(legalBadge('unchanged')).toBe('Unchanged');
+    expect(legalBadge('not verified')).toBe('Not verified');
   });
 });
