@@ -8,6 +8,7 @@ import { crossing, propulsionPower_kW } from './sailing';
 import { simulateDay } from './day';
 import { simulateYear } from './year';
 import { weight } from './weight';
+import { economy } from './economy';
 
 const within = (a: number, t: number, tol: number) => {
   expect(a).toBeGreaterThanOrEqual(t - tol);
@@ -70,5 +71,17 @@ describe('acceptance (spec §7.6)', () => {
     expect(w120.withinWeight).toBe(true);
     expect(weight(mods(140)).withinWeight).toBe(true);
     expect(weight(mods(141)).withinWeight).toBe(false);
+  });
+  it('8. economy at 96 modules, prices unknown: nothing invented; 13.48 M kr charging side; 167,000 l saved; regression 19.29 M kr', () => {
+    const e = economy(DEFAULTS);
+    expect(e.investment.battery_kr).toBeNull();
+    expect(e.investment.total_kr).toBeNull();
+    expect(e.payback_years).toBeNull();
+    expect(e.perCar_kr).toBeNull();
+    within(e.investment.excludingBattery_kr / 1e6, 13.48, 0.05);
+    within(e.dieselAvoided_L, 167_000, 1_000);
+    // Regression check against v2's spreadsheet only: these prices are never a default.
+    const v2 = economy({ ...DEFAULTS, batteryPrice_eurPerKWh: 700, dieselPrice_krPerL: 8 });
+    within(v2.investment.total_kr! / 1e6, 19.29, 0.1);
   });
 });
