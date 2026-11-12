@@ -15,6 +15,7 @@
   import { charging } from '$lib/model/charging';
   import DayChart from '../DayChart.svelte';
   import DepartureSchedule from '../DepartureSchedule.svelte';
+  import KeyPlan from '../KeyPlan.svelte';
 
   /** The bottom band's middle panel. */
   let panel = $state<'chart' | 'schedule'>('chart');
@@ -106,8 +107,9 @@
           <h2 id="keyplan-h" class="lbl">Key plan</h2>
           <span>Thyborøn Kanal · {num(b.routeDistance_m / NM_M, 1)} nm · {num(app.crossingB.time_min, 1)} min</span>
         </div>
-        <!-- The key plan map goes here (Task 11). -->
-        <div class="slot map"></div>
+        <div class="slot map">
+          <KeyPlan position={live.position} charging={live.shore_kW > 0} onopen={() => app.go('route')} />
+        </div>
       </section>
       <section aria-label="Battery over the day and departure schedule">
         <div class="cap">
