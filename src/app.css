@@ -1,294 +1,116 @@
-/* App tokens. SMUI's own colours come from src/theme (compiled to static/smui*.css). */
+/*
+ * The drawing's look: tokens, type and the few global rules. Sizes are in rem, and 1rem is 1/100 of the sheet
+ * width (16 px at the 1600×900 reference), so the whole sheet scales with the window like a drawing on a screen.
+ * Fonts: Barlow and Barlow Semi Condensed only. Never Barlow Condensed: its "Ø" renders as "THYBORØ N".
+ */
 :root {
   color-scheme: light;
-  --bg: #f4f7f8;
-  --surface: #ffffff;
-  --surface-2: #eef3f5;
-  --ink: #102027;
-  --ink-2: #3f525a;
-  --muted: #66777f;
-  --line: #dbe3e7;
-  --primary: #0b5c7a;
-  --accent: #1d7f55;
-  --series-1: #2a78d6;
-  --grid: #e7edf0;
-  --ok: #17704a;
-  --ok-bg: #e3f3ea;
-  --warn: #8a5800;
-  --warn-bg: #fff3d9;
-  --err: #b3261e;
-  --err-bg: #fde8e6;
-  --info: #0b5c7a;
-  --info-bg: #e2f0f6;
-  --chip-bg: #fff0d0;
-  --chip-ink: #6e4600;
-  --shadow: 0 1px 2px rgba(16, 32, 39, 0.08), 0 2px 8px rgba(16, 32, 39, 0.06);
+  --paper: #f8f9f7;
+  --paper-2: #eef2f0;
+  --ink: #0b2a3c;
+  --ink-2: #3f5868;
+  --hair: #b7c5cd;
+  --hair-2: #d9e2e6;
+  --sea: #1f6f8b;
+  --sea-tint: #dcebf0;
+  --charge: #2f9e6e;
+  --charge-tint: #ddf0e6;
+  --amber: #e8833a;
+  --red: #c0392b;
+  --desk: #dde3e1;
+  /* Text on the navy verdict plate. */
+  --on-ink: #ffffff;
+  --on-ink-2: #c9d7df;
+  --tick-ok: #7fd3ac;
+
+  --label: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
+  --text: 'Barlow', system-ui, sans-serif;
+  --motion: 200ms;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #0d1215;
-    --surface: #161d21;
-    --surface-2: #1d262b;
-    --ink: #e3eaed;
-    --ink-2: #b4c2c8;
-    --muted: #8b9ba2;
-    --line: #2b363c;
-    --primary: #7cc8e6;
-    --accent: #6ad3a0;
-    --series-1: #3987e5;
-    --grid: #253137;
-    --ok: #6ad3a0;
-    --ok-bg: #12291f;
-    --warn: #f0b44c;
-    --warn-bg: #2d2411;
-    --err: #f2a19b;
-    --err-bg: #3a1815;
-    --info: #7cc8e6;
-    --info-bg: #10262f;
-    --chip-bg: #3a2c10;
-    --chip-ink: #f3c977;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
   }
 }
 
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #0d1215;
-  --surface: #161d21;
-  --surface-2: #1d262b;
-  --ink: #e3eaed;
-  --ink-2: #b4c2c8;
-  --muted: #8b9ba2;
-  --line: #2b363c;
-  --primary: #7cc8e6;
-  --accent: #6ad3a0;
-  --series-1: #3987e5;
-  --grid: #253137;
-  --ok: #6ad3a0;
-  --ok-bg: #12291f;
-  --warn: #f0b44c;
-  --warn-bg: #2d2411;
-  --err: #f2a19b;
-  --err-bg: #3a1815;
-  --info: #7cc8e6;
-  --info-bg: #10262f;
-  --chip-bg: #3a2c10;
-  --chip-ink: #f3c977;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
-* {
-  box-sizing: border-box;
+html {
+  /* 1rem = 1/100 of the 16:9 sheet: min(100vw, 177.78vh) / 100. */
+  font-size: min(1vw, 1.7778vh);
 }
 
 html,
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: Roboto, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-size: 15px;
-  line-height: 1.45;
-  -webkit-font-smoothing: antialiased;
+  height: 100%;
+  background: var(--desk);
 }
 
 body {
-  overflow-x: hidden;
+  font-family: var(--text);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
 }
 
-h1,
-h2,
-h3 {
-  margin: 0;
-  line-height: 1.2;
+::selection {
+  background: var(--sea);
+  color: #fff;
 }
 
-h2 {
-  font-size: 1.15rem;
-  font-weight: 500;
+:focus-visible {
+  outline: 2px solid var(--sea);
+  outline-offset: 2px;
 }
 
-h3 {
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--ink-2);
-}
-
-p {
-  margin: 0;
-}
-
-.container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 16px;
-}
-
-/* Tab content layout */
-.tab-body {
-  display: grid;
-  gap: 16px;
-  padding: 16px 0 32px;
-}
-
-.cols-2 {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  align-items: start;
-}
-
-.card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: var(--shadow);
-  min-width: 0;
-}
-
-.card > h2 {
-  margin-bottom: 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.card > h2 .material-icons {
-  font-size: 20px;
-  color: var(--primary);
-}
-
-.card-sub {
-  color: var(--muted);
-  font-size: 0.85rem;
-  margin: -6px 0 12px;
-}
-
-.knobs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 4px 24px;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
-  gap: 12px;
-}
-
-.note {
-  color: var(--ink-2);
-  font-size: 0.88rem;
-}
-
-.muted {
-  color: var(--muted);
+button {
+  font: inherit;
+  color: inherit;
 }
 
 .num {
   font-variant-numeric: tabular-nums;
 }
 
-/* A plain table styled like the SMUI data table (used for the small breakdowns). */
-.table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+/* Uppercase drawing label. */
+.lbl {
+  font-family: var(--label);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
 }
 
-table.simple {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.88rem;
-}
-
-table.simple th,
-table.simple td {
-  padding: 8px 12px;
-  text-align: left;
-  border-bottom: 1px solid var(--line);
-}
-
-table.simple th {
-  font-weight: 500;
-  color: var(--ink-2);
-  background: var(--surface-2);
-}
-
-table.simple td.r,
-table.simple th.r {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
-table.simple tr:last-child td {
-  border-bottom: none;
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hair) transparent;
 }
 
-table.simple tr.total td {
-  font-weight: 500;
-  border-top: 2px solid var(--line);
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
 
-details.table-toggle summary {
-  cursor: pointer;
-  color: var(--primary);
-  font-size: 0.88rem;
-  margin: 8px 0;
+::-webkit-scrollbar-thumb {
+  background: var(--hair);
 }
 
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 0.8rem;
-  font-weight: 500;
-}
-
-.pill.ok {
-  background: var(--ok-bg);
-  color: var(--ok);
-}
-
-.pill.warn {
-  background: var(--warn-bg);
-  color: var(--warn);
-}
-
-.pill.err {
-  background: var(--err-bg);
-  color: var(--err);
-}
-
-.pill .material-icons {
-  font-size: 16px;
-}
-
-/* SMUI tweaks: compact outlined number fields next to sliders */
-.knob .mdc-text-field--outlined {
-  height: 40px;
-}
-
-.knob .mdc-text-field__input {
-  font-variant-numeric: tabular-nums;
-}
-
-.mdc-select {
-  width: 100%;
-}
-
-@media (max-width: 600px) {
-  html,
-  body {
-    font-size: 14px;
-  }
-  .card {
-    padding: 14px 12px;
-  }
+::-webkit-scrollbar-track {
+  background: transparent;
 }

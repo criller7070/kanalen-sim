@@ -3,33 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Kanalen e-ferry simulator – turn the knobs on speed, battery, chargers and timetable for the Thyborøn–Agger ferry." />
+    <meta name="description" content="M/F Kanalen on battery: a trip-by-trip simulation of the Thyborøn–Agger ferry with a bigger battery and a fast charger at Thyborøn." />
+    <meta name="theme-color" content="#0B2A3C" />
     <link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap"
-    />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons" />
-    <link rel="stylesheet" href="%sveltekit.assets%/smui.css" />
-    <link
-      id="smui-dark"
-      rel="stylesheet"
-      href="%sveltekit.assets%/smui-dark.css"
-      media="(prefers-color-scheme: dark)"
-    />
-    <script>
-      // Apply a stored light/dark choice before first paint (falls back to the OS setting).
-      try {
-        const t = localStorage.getItem('kanalen-theme');
-        if (t === 'light' || t === 'dark') {
-          document.documentElement.dataset.theme = t;
-          document.getElementById('smui-dark').media = t === 'dark' ? 'all' : 'not all';
-        }
-      } catch {}
-    </script>
-    <title>Kanalen e-ferry simulator</title>
+    <title>M/F Kanalen · a day on battery</title>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">
