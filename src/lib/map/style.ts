@@ -18,7 +18,7 @@ export type ResolvedStyle = { kind: 'seachart' | 'fallback'; style: string | obj
 const STYLE_TIMEOUT_MS = 6000;
 
 /** True for something shaped like a MapLibre style (version 8, sources and layers). */
-export function isStyle(x: unknown): x is { version: 8; sources: object; layers: unknown[] } {
+function isStyle(x: unknown): x is { version: 8; sources: object; layers: unknown[] } {
   if (!x || typeof x !== 'object') return false;
   const s = x as Record<string, unknown>;
   return s.version === 8 && !!s.sources && typeof s.sources === 'object' && Array.isArray(s.layers);

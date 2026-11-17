@@ -95,16 +95,3 @@ export function speedSweep(p: SailingParams, from_kn = 2, to_kn = 10.5, step_kn 
   }
   return points;
 }
-
-/**
- * Relative change (−0.33 = −33 %) in propulsion power, cruise time and cruise energy when the speed
- * goes from `from_kn` to `to_kn`. Power ∝ vⁿ and time ∝ 1/v, so energy per distance ∝ vⁿ⁻¹.
- */
-export function speedChange(exponent: number, from_kn: number, to_kn: number) {
-  const r = to_kn / from_kn;
-  return {
-    power: Math.pow(r, exponent) - 1,
-    time: 1 / r - 1,
-    energy: Math.pow(r, exponent - 1) - 1
-  };
-}

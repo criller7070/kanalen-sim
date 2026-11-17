@@ -25,7 +25,7 @@ export interface UrlState {
   a?: UrlA;
 }
 
-export const DEFAULT_STATE: UrlState = {
+const DEFAULT_STATE: UrlState = {
   modules: DEFAULTS.batteryModules,
   charger_kW: DEFAULTS.charger_kW,
   speed_kn: DEFAULTS.cruiseSpeed_kn,

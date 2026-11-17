@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Params } from './defaults';
 import { V2 as DEFAULTS } from './fixtures';
-import { crossing, maxSpeed_kn, propulsionPower_kW, speedChange, speedSweep } from './sailing';
+import { crossing, maxSpeed_kn, propulsionPower_kW, speedSweep } from './sailing';
 
 const withKnobs = (over: Partial<Params>): Params => ({ ...DEFAULTS, ...over });
 
@@ -41,13 +41,6 @@ describe('sailing', () => {
     expect(fast.power_kW).toBeCloseTo(748, 6);
     expect(fast.speed_kn).toBeCloseTo(11.11, 2);
     expect(crossing(DEFAULTS, 10).capped).toBe(false);
-  });
-
-  it('slowing from 8 to 7 kn: −33 % power, +14 % cruise time, −23 % cruise energy (energy per distance ∝ v²)', () => {
-    const c = speedChange(3, 8, 7);
-    expect(c.power).toBeCloseTo(-0.330, 3);
-    expect(c.time).toBeCloseTo(0.143, 3);
-    expect(c.energy).toBeCloseTo(-0.234, 3);
   });
 
   it('the speed sweep covers the speed control, 2–10.5 kn, and energy rises with speed', () => {

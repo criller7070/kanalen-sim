@@ -526,21 +526,10 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
   }
 };
 
-export const SCENARIO_IDS = Object.keys(SCENARIOS) as ScenarioId[];
-
 /** Today's ferry – the baseline every scenario is compared with. */
 export const TODAY = SCENARIOS.today.set;
 
 /** The params with a scenario's battery and charging applied. */
 export function applyScenario(p: Params, id: ScenarioId): Params {
   return { ...p, ...SCENARIOS[id].set };
-}
-
-/** Which scenario the params currently match, or "custom". */
-export function scenarioOf(p: Params): ScenarioId | 'custom' {
-  for (const id of SCENARIO_IDS) {
-    const set = SCENARIOS[id].set;
-    if ((Object.keys(set) as (keyof typeof set)[]).every((k) => p[k] === set[k])) return id;
-  }
-  return 'custom';
 }

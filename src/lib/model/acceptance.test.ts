@@ -8,6 +8,8 @@ import { crossing, propulsionPower_kW } from './sailing';
 import { simulateDay } from './day';
 import { simulateYear } from './year';
 import { weight } from './weight';
+import { scheduleRows } from './schedule';
+import { formatTime } from './timetable';
 import { economy } from './economy';
 
 const within = (a: number, t: number, tol: number) => {
@@ -42,7 +44,11 @@ describe('acceptance (spec §7.6)', () => {
     const d = simulateDay(DEFAULTS);
     expect(d.totals.electricShare).toBe(1);
     within(d.totals.minArrivalThyboron_kWh, 355.6, 2);
-    within(d.trips[0].charged_kWh, 100.8, 1);
+    // The lowest return to Thyborøn is at the end of the morning and the evening rush: 08:32 and 17:32.
+    const lowest = scheduleRows(DEFAULTS, d).filter((r) => r.lowest);
+    expect(lowest.map((r) => formatTime(r.arriveThyboron))).toEqual(['08:32', '17:32']);
+    // Every rush-hour stop (trips 1–3 and 11–13) puts +100.8 kWh into the battery.
+    for (const i of [0, 1, 2, 10, 11, 12]) within(d.trips[i].charged_kWh, 100.8, 1);
   });
 
   it('5. non-stop day on battery: 80 → 77.3 %, 96 → 92.6 %, 120 → 100 %', () => {
