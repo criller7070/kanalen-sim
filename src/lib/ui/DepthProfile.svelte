@@ -1,11 +1,12 @@
 <!--
-  The seabed along the route against Kanalen's draught (spec §8), on the shared LineChart: water down to the
-  chart's seabed, the draught and the 2.40 m limit, stretches with less than 1 m under the keel in amber, and the
-  ferry where the clock says it is. Depths come from the sea chart only; when they can't be read, it says so.
+  The seabed along the route against Kanalen's draught (spec §8), on the shared LineChart: the chart's seabed, the
+  draught and the 2.40 m limit, and the ferry where the clock says it is. The first and last BERTH_ZONE_M are greyed
+  out: the chart's data is too coarse at the berths to be information. Depths come from the sea chart only; when they
+  can't be read, it says so.
 -->
 <script lang="ts">
   import { num } from '$lib/app/format';
-  import { allUnknown, shallowest, shallowStretches, type DepthSample } from '$lib/map/depth';
+  import { allUnknown, berthZones, inBerthZone, openWater, type DepthSample } from '$lib/map/depth';
   import LineChart, { type Band, type Series } from './chart/LineChart.svelte';
   import { ticks } from './chart/scale';
 
@@ -21,46 +22,54 @@
 
   let { samples, draught_m, maxDraught_m, position, length_m }: Props = $props();
 
-  /** Under-keel margin that marks a stretch as shallow. */
-  const MARGIN_M = 1;
+  const BERTH_LABEL = 'Berth and approach – chart data too coarse here';
 
   const known = $derived(samples && !allUnknown(samples) ? samples : null);
-  const low = $derived(known ? shallowest(known) : null);
-  const deepest = $derived(known ? Math.max(...known.map((s) => s.depth_m ?? 0)) : 0);
+  const open = $derived(known ? openWater(known, length_m) : []);
+  const deepest = $derived(Math.max(0, ...open.map((s) => s.depth_m ?? 0)));
   const floor = $derived(Math.max(6, Math.ceil((deepest + 1) / 2) * 2));
   const km = (m: number) => `${num(m / 1000, 1)} km`;
 
   const series: Series[] = $derived.by(() => {
     if (!known) return [];
-    // The sea surface first: the cursor's dot sits on it. No water fill, so the amber shallow bands show.
+    // The sea surface first: the cursor's dot sits on it.
     const out: Series[] = [{ points: [[0, 0], [length_m, 0]], stroke: 'var(--sea)' }];
+    // The seabed in three kinds of stretch: the berth zones in pale grey, open water in ink with the seabed filled.
     let run: [number, number][] = [];
+    let berth = false;
     const flush = () => {
-      if (run.length) out.push({ points: run, stroke: 'var(--ink)', fill: '#E4E7E1' });
+      if (run.length > 1) out.push(berth ? { points: run, stroke: 'var(--hair)' } : { points: run, stroke: 'var(--ink)', fill: '#E4E7E1' });
       run = [];
     };
     for (const s of known) {
       if (s.depth_m === null) flush();
-      else run.push([s.dist_m, -s.depth_m]);
+      else {
+        const b = inBerthZone(s.dist_m, length_m);
+        // Neighbouring runs share their boundary sample so the line stays unbroken.
+        if (run.length && b !== berth) {
+          const last = run.at(-1)!;
+          flush();
+          run = [last];
+        }
+        berth = b;
+        run.push([s.dist_m, -s.depth_m]);
+      }
     }
     flush();
     return out;
   });
 
-  const bands: Band[] = $derived.by(() => {
-    if (!known) return [];
-    const half = known.length > 1 ? known[1].dist_m / 2 : 0;
-    return shallowStretches(known, draught_m, MARGIN_M).map((s, i) => ({
-      from: Math.max(0, s.from_m - half),
-      to: Math.min(length_m, s.to_m + half),
-      label: i === 0 ? `Under ${MARGIN_M} m below the keel` : '',
-      fill: 'rgb(232 131 58 / 0.2)'
-    }));
-  });
+  const bands: Band[] = $derived(
+    berthZones(length_m).map((z) => ({ from: z.from_m, to: z.to_m, label: BERTH_LABEL, fill: 'rgb(150 156 150 / 0.28)', labelAt: 'bottom', labelFill: 'var(--ink-2)', wrap: true, over: true }))
+  );
+
+  /** The draught and limit labels sit over the deepest water, where nothing else is drawn near the 2.2–2.4 m lines. */
+  const labelX = $derived(open.reduce((a, s) => ((s.depth_m ?? 0) > (a.depth_m ?? 0) ? s : a), open[0] ?? { dist_m: length_m / 2, depth_m: null }).dist_m + 150);
 
   function depthAt(d: number): string {
     if (!known) return '';
     const s = known.reduce((a, b) => (Math.abs(b.dist_m - d) < Math.abs(a.dist_m - d) ? b : a));
+    if (inBerthZone(s.dist_m, length_m)) return `${km(d)} · berth and approach, chart data too coarse here`;
     return s.depth_m === null ? `${km(d)} · depth not readable here` : `${km(d)} · ${num(s.depth_m, 1)} m chart depth`;
   }
 </script>
@@ -69,8 +78,8 @@
   <div class="cap">
     <h2 class="lbl">Depth along the route</h2>
     <span class="caption">Approximate chart depth, not corrected for water level</span>
-    {#if low}
-      <span class="facts">shallowest {num(low.depth_m, 1)} m at {km(low.dist_m)} · draught {num(draught_m, 3)} m · limit {num(maxDraught_m, 2)} m</span>
+    {#if known}
+      <span class="facts">draught {num(draught_m, 3)} m · limit {num(maxDraught_m, 2)} m</span>
     {/if}
   </div>
   <div class="plot">
@@ -86,8 +95,8 @@
         x={{ min: 0, max: length_m, ticks: ticks(0, length_m, 6), format: km }}
         y={{ min: -floor, max: 0, ticks: ticks(-floor, 0, 4), format: (v) => `${num(-v)} m` }}
         hlines={[
-          { y: -maxDraught_m, label: '', stroke: 'var(--red)' },
-          { y: -draught_m, label: `Draught ${num(draught_m, 3)} m · limit ${num(maxDraught_m, 2)} m (red)`, stroke: 'var(--ink)', dash: '6 3' }
+          { y: -draught_m, label: `Draught ${num(draught_m, 3)} m`, stroke: 'var(--ink)', dash: '6 3', labelX },
+          { y: -maxDraught_m, label: `Limit ${num(maxDraught_m, 2)} m`, stroke: 'var(--red)', labelX, labelBelow: true }
         ]}
         cursor={Math.min(1, Math.max(0, position)) * length_m}
         cursorLabel="Kanalen"
@@ -156,15 +165,16 @@
 
   .end {
     position: absolute;
-    bottom: 1.625rem;
+    bottom: 0;
     font-size: 0.6875rem;
+    line-height: 1;
     letter-spacing: 0.07em;
     color: var(--ink-2);
     pointer-events: none;
   }
 
   .left {
-    left: 2.25rem;
+    left: 4.75rem;
   }
 
   .right {

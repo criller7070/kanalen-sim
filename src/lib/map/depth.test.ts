@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allUnknown, depthFromElevation, sampleDepths, shallowest, shallowStretches } from './depth';
+import { allUnknown, BERTH_ZONE_M, berthZones, depthFromElevation, inBerthZone, openWater, sampleDepths } from './depth';
 import { ROUTE, routeLength_m } from './route';
 
 describe('sampling the seabed along the route', () => {
@@ -32,25 +32,36 @@ describe('sampling the seabed along the route', () => {
   });
 });
 
-describe('shallow stretches', () => {
-  it('flags the samples shallower than the draught plus the margin, as one stretch', () => {
-    const samples = [5, 3, 2.5, 6].map((depth_m, i) => ({ dist_m: i * 100, depth_m }));
-    expect(shallowStretches(samples, 2.2)).toEqual([{ from_m: 100, to_m: 200 }]);
-  });
-
-  it('splits stretches at deep or unknown samples', () => {
-    const samples = [2, 6, 2, null, 2].map((depth_m, i) => ({ dist_m: i * 10, depth_m }));
-    expect(shallowStretches(samples, 2.2)).toEqual([
-      { from_m: 0, to_m: 0 },
-      { from_m: 20, to_m: 20 },
-      { from_m: 40, to_m: 40 }
+describe('the berth and approach zones', () => {
+  it('are the first and last 300 m of the route, measured along it', () => {
+    expect(BERTH_ZONE_M).toBe(300);
+    expect(berthZones(2963)).toEqual([
+      { from_m: 0, to_m: 300 },
+      { from_m: 2663, to_m: 2963 }
     ]);
   });
 
-  it('uses the margin given', () => {
-    const samples = [{ dist_m: 0, depth_m: 2.5 }];
-    expect(shallowStretches(samples, 2.2, 0)).toEqual([]);
-    expect(shallowStretches(samples, 2.2, 0.5)).toEqual([{ from_m: 0, to_m: 0 }]);
+  it('on a route shorter than two zones, share the route and never overlap', () => {
+    expect(berthZones(400)).toEqual([
+      { from_m: 0, to_m: 200 },
+      { from_m: 200, to_m: 400 }
+    ]);
+  });
+
+  it('inBerthZone is true up to and including 300 m from either end, false in open water', () => {
+    expect(inBerthZone(0, 2963)).toBe(true);
+    expect(inBerthZone(300, 2963)).toBe(true);
+    expect(inBerthZone(301, 2963)).toBe(false);
+    expect(inBerthZone(2662, 2963)).toBe(false);
+    expect(inBerthZone(2663, 2963)).toBe(true);
+    expect(inBerthZone(2963, 2963)).toBe(true);
+  });
+
+  it('openWater drops the berth samples, so a shallow berth reading is not information', () => {
+    const samples = [0.5, 1.2, 3, 2.6, 3.1, 1.0].map((depth_m, i) => ({ dist_m: i * 200, depth_m }));
+    const open = openWater(samples, 1000);
+    expect(open.map((s) => s.dist_m)).toEqual([400, 600]);
+    expect(open.map((s) => s.depth_m)).toEqual([3, 2.6]);
   });
 });
 
@@ -67,13 +78,5 @@ describe('when the chart has no depths', () => {
     expect(depthFromElevation(1.4)).toBeNull();
     expect(depthFromElevation(null)).toBeNull();
     expect(depthFromElevation(Number.NaN)).toBeNull();
-  });
-});
-
-describe('the shallowest sample', () => {
-  it('is the known sample with the least depth, or null when none is known', () => {
-    const s = [null, 4, 2.6, 3].map((depth_m, i) => ({ dist_m: i * 100, depth_m }));
-    expect(shallowest(s)).toEqual({ dist_m: 200, depth_m: 2.6 });
-    expect(shallowest([{ dist_m: 0, depth_m: null }])).toBeNull();
   });
 });

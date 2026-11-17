@@ -25,12 +25,20 @@
     labelAt?: 'top' | 'bottom';
     /** Label colour; amber by default, for the rush and late bands. */
     labelFill?: string;
+    /** Draw the band over the lines (tinting them) instead of behind them. */
+    over?: boolean;
+    /** Break the label into lines that fit the band, instead of hanging it out of the band. */
+    wrap?: boolean;
   }
   export interface HLine {
     y: number;
     label: string;
     stroke: string;
     dash?: string;
+    /** The x the label's right end sits at (the chart's right edge by default). */
+    labelX?: number;
+    /** Put the label under the line instead of above it, so two close lines don't print over each other. */
+    labelBelow?: boolean;
   }
   export interface Marker {
     x: number;
@@ -40,7 +48,7 @@
 </script>
 
 <script lang="ts">
-  import { linear } from './scale';
+  import { linear, wrapLabel } from './scale';
 
   interface Props {
     series: Series[];
@@ -142,12 +150,9 @@
       </defs>
 
       {#each bands as b, i (i)}
-        <rect class="band" x={sx(Math.max(b.from, x.min))} y={m.t} width={Math.max(0, sx(Math.min(b.to, x.max)) - sx(Math.max(b.from, x.min)))} height={Math.max(0, sy(y.min) - m.t)} fill={b.fill} />
-        {@const bx0 = sx(Math.max(b.from, x.min))}
-        {@const bx1 = sx(Math.min(b.to, x.max))}
-        <!-- A label wider than its band hangs left from the band's right edge instead of running out of the chart. -->
-        {@const fits = b.label.length * 0.5 * rem <= bx1 - bx0}
-        <text class="band-l lbl" style:fill={b.labelFill} text-anchor={fits ? 'start' : 'end'} x={fits ? bx0 + 0.25 * rem : bx1 - 0.25 * rem} y={b.labelAt === 'bottom' ? sy(y.min) - 0.375 * rem : m.t + 0.75 * rem}>{b.label}</text>
+        {#if !b.over}
+          <rect class="band" x={sx(Math.max(b.from, x.min))} y={m.t} width={Math.max(0, sx(Math.min(b.to, x.max)) - sx(Math.max(b.from, x.min)))} height={Math.max(0, sy(y.min) - m.t)} fill={b.fill} />
+        {/if}
       {/each}
 
       {#each y.ticks as v (v)}
@@ -162,9 +167,29 @@
         {/each}
       </g>
 
+      {#each bands as b, i (i)}
+        {#if b.over}
+          <rect class="band" x={sx(Math.max(b.from, x.min))} y={m.t} width={Math.max(0, sx(Math.min(b.to, x.max)) - sx(Math.max(b.from, x.min)))} height={Math.max(0, sy(y.min) - m.t)} fill={b.fill} />
+        {/if}
+      {/each}
+
+      {#each bands as b, i (i)}
+        {@const bx0 = sx(Math.max(b.from, x.min))}
+        {@const bx1 = sx(Math.min(b.to, x.max))}
+        <!-- A label wider than its band hangs left from the band's right edge instead of running out of the chart; a wrapping one breaks into lines instead. -->
+        {@const lines = b.wrap ? wrapLabel(b.label, Math.max(8, Math.floor((bx1 - bx0 - 0.5 * rem) / (0.42 * rem)))) : [b.label]}
+        {@const fits = Math.max(0, ...lines.map((t) => t.length)) * 0.5 * rem <= bx1 - bx0}
+        {@const y0 = b.labelAt === 'bottom' ? sy(y.min) - 0.375 * rem - (lines.length - 1) * 0.8 * rem : m.t + 0.75 * rem}
+        <text class="band-l lbl" style:fill={b.labelFill} text-anchor={fits ? 'start' : 'end'} x={fits ? bx0 + 0.25 * rem : bx1 - 0.25 * rem} y={y0}>
+          {#each lines as t, k (k)}<tspan x={fits ? bx0 + 0.25 * rem : bx1 - 0.25 * rem} dy={k === 0 ? 0 : 0.8 * rem}>{t}</tspan>{/each}
+        </text>
+      {/each}
+
       {#each hlines as l (l.y)}
         <line x1={m.l} x2={w - m.r} y1={sy(l.y)} y2={sy(l.y)} stroke={l.stroke} stroke-width="1" stroke-dasharray={l.dash ?? '3 3'} />
-        <text class="hl" x={w - m.r - 0.25 * rem} y={sy(l.y) - 0.25 * rem} fill={l.stroke}>{l.label}</text>
+        {#if l.label}
+          <text class="hl" x={l.labelX === undefined ? w - m.r - 0.25 * rem : sx(l.labelX)} y={l.labelBelow ? sy(l.y) + 0.8 * rem : sy(l.y) - 0.25 * rem} fill={l.stroke}>{l.label}</text>
+        {/if}
       {/each}
 
       <line class="axis" x1={m.l} x2={w - m.r} y1={sy(y.min)} y2={sy(y.min)} />
@@ -251,6 +276,9 @@
   .hl {
     font-size: 0.6875rem;
     text-anchor: end;
+    paint-order: stroke;
+    stroke: var(--paper);
+    stroke-width: 3px;
   }
 
   .marker {

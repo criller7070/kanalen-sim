@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS } from '../../model/defaults';
 import { simulateDay } from '../../model/day';
-import { linear, rushSpans, socSeries, ticks } from './scale';
+import { linear, rushSpans, socSeries, ticks, wrapLabel } from './scale';
 
 describe('chart scales', () => {
   it('linear maps the domain onto the range, including reversed ranges', () => {
@@ -59,4 +59,20 @@ describe('rush bands', () => {
   });
 
   it('no rush rows, no spans', () => expect(rushSpans([])).toEqual([]));
+});
+
+describe('wrapping a chart label', () => {
+  it('breaks at spaces so no line is longer than the limit', () => {
+    expect(wrapLabel('Berth and approach – chart data too coarse here', 21)).toEqual(['Berth and approach –', 'chart data too', 'coarse here']);
+  });
+
+  it('balances the lines, so the last is not a lone word', () => {
+    expect(wrapLabel('one two three four', 13)).toEqual(['one two', 'three four']);
+  });
+
+  it('keeps a label that already fits on one line, and a long word whole', () => {
+    expect(wrapLabel('Short', 20)).toEqual(['Short']);
+    expect(wrapLabel('Extraordinarily long', 5)).toEqual(['Extraordinarily', 'long']);
+    expect(wrapLabel('', 5)).toEqual([]);
+  });
 });

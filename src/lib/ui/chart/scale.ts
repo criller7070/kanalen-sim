@@ -47,3 +47,30 @@ export function rushSpans(rows: readonly ScheduleRow[]): { from: number; to: num
   });
   return spans;
 }
+
+/** Greedy line breaks at spaces; a word longer than `maxChars` stays whole. */
+function greedy(words: string[], maxChars: number): string[] {
+  const lines: string[] = [];
+  for (const word of words) {
+    const last = lines.at(-1);
+    if (last !== undefined && last.length + 1 + word.length <= maxChars) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines;
+}
+
+/**
+ * Breaks a label at spaces into lines of at most `maxChars` characters (a word longer than that stays whole), as
+ * evenly as the line count allows, so the last line is never a lone word.
+ */
+export function wrapLabel(text: string, maxChars: number): string[] {
+  // A dash stays on the line of the word before it.
+  const words = text.replace(/ ([–—-]) /g, ' $1 ').split(' ').filter(Boolean);
+  const unglue = (lines: string[]) => lines.map((l) => l.replaceAll(' ', ' '));
+  const count = greedy(words, maxChars).length;
+  for (let width = Math.max(1, ...words.map((w) => w.length)); width < maxChars; width++) {
+    const lines = greedy(words, width);
+    if (lines.length === count) return unglue(lines);
+  }
+  return unglue(greedy(words, maxChars));
+}

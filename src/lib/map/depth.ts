@@ -31,17 +31,30 @@ export function sampleDepths(route: [number, number][], n: number, query: (lngLa
   });
 }
 
-/** Stretches where the chart depth is less than the draught plus `margin_m` under the keel. Unknown depths break a stretch. */
-export function shallowStretches(samples: DepthSample[], draught_m: number, margin_m = 1): { from_m: number; to_m: number }[] {
-  const out: { from_m: number; to_m: number }[] = [];
-  let open: { from_m: number; to_m: number } | null = null;
-  for (const s of samples) {
-    if (s.depth_m !== null && s.depth_m < draught_m + margin_m) {
-      if (open) open.to_m = s.dist_m;
-      else out.push((open = { from_m: s.dist_m, to_m: s.dist_m }));
-    } else open = null;
-  }
-  return out;
+/**
+ * How far from each berth, along the route, the chart's seabed data is too coarse to read: it shows 0.5–1.5 m at the
+ * Thyborøn berth, where Kanalen lies every day at 2.2 m draught. The profile greys these stretches out and no
+ * depth inside them counts (the user decided this on 2026-11-17; there is no under-keel margin rule).
+ */
+export const BERTH_ZONE_M = 300;
+
+/** The berth and approach stretches at both ends of a route of this length. They never overlap on a short route. */
+export function berthZones(length_m: number): { from_m: number; to_m: number }[] {
+  const zone = Math.min(BERTH_ZONE_M, length_m / 2);
+  return [
+    { from_m: 0, to_m: zone },
+    { from_m: length_m - zone, to_m: length_m }
+  ];
+}
+
+/** True when this distance along the route lies in a berth and approach zone. */
+export function inBerthZone(dist_m: number, length_m: number): boolean {
+  return dist_m <= BERTH_ZONE_M || dist_m >= length_m - BERTH_ZONE_M;
+}
+
+/** The samples outside the berth zones: the only ones whose depth is information. */
+export function openWater(samples: DepthSample[], length_m: number): DepthSample[] {
+  return samples.filter((s) => !inBerthZone(s.dist_m, length_m));
 }
 
 /** True when no sample has a depth: the profile shows its "unavailable" state. */
@@ -55,11 +68,4 @@ export function allUnknown(samples: DepthSample[]): boolean {
  */
 export function depthFromElevation(elevation_m: number | null): number | null {
   return elevation_m === null || !Number.isFinite(elevation_m) || elevation_m >= 0 ? null : -elevation_m;
-}
-
-/** The known sample with the least depth, or null when no depth is known. */
-export function shallowest(samples: DepthSample[]): { dist_m: number; depth_m: number } | null {
-  let best: { dist_m: number; depth_m: number } | null = null;
-  for (const s of samples) if (s.depth_m !== null && (!best || s.depth_m < best.depth_m)) best = { dist_m: s.dist_m, depth_m: s.depth_m };
-  return best;
 }

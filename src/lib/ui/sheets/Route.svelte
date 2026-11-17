@@ -30,10 +30,11 @@
   /** The seabed along the route, read from the chart by RouteMap; undefined until then. */
   let depths = $state<DepthSample[] | null | undefined>(undefined);
 
+  // Short enough to sit on one line beside the footer at every window size (the sheet scales as one drawing).
   const noteKeys: Note[] = [
-    { n: 1, text: 'Sea chart: Open Waters Seamap (fallback: OpenFreeMap with OpenSeaMap seamarks)' },
-    { n: 2, text: 'Route: OpenStreetMap way 27832399, Thyborøn–Agger Færgefart' },
-    { n: 3, text: "Depth: the chart's seabed elevation (Open Waters), not corrected for water level" }
+    { n: 1, text: 'Chart: Open Waters Seamap (fallback: OpenFreeMap + OpenSeaMap)' },
+    { n: 2, text: 'Route: OpenStreetMap way 27832399' },
+    { n: 3, text: 'Depth: chart seabed elevation, not corrected for water level' }
   ];
 </script>
 
