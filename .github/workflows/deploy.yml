@@ -1,21 +1,19 @@
-name: Deploy to GitHub Pages
+name: CI
+
+# Vercel publishes the site from `main` through its Git integration (docs/deployment.md).
+# This workflow only proves every push and pull request still tests, type-checks and builds.
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,18 +25,3 @@ jobs:
       - run: npm test
       - run: npm run check
       - run: npm run build
-        env:
-          BASE_PATH: '/${{ github.event.repository.name }}'
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: build
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4

@@ -3,7 +3,7 @@
 A simulator for electrifying M/F Kanalen, the double-ended car ferry between Thyborøn and Agger. It runs a
 real day of service trip by trip and shows whether a bigger battery and one fast charger at Thyborøn can carry
 the ferry, and what that costs in weight, charging time, diesel and money. It is drawn like the ferry's own
-general-arrangement drawing and runs entirely in the browser, so the site is a static page on GitHub Pages.
+general-arrangement drawing and runs entirely in the browser, so the site is a static page, hosted on Vercel.
 Built by DTU Innovation Pilot group 15 for Lemvig Kommune. The figures are estimates, not official numbers.
 
 ## How to present
@@ -47,7 +47,7 @@ Open <http://localhost:5173>. The maps need an internet connection; the rest wor
 ```bash
 npm test           # model, store and chart logic tests (Vitest)
 npm run check      # svelte-check and TypeScript
-npm run build      # static site into build/ (BASE_PATH sets the GitHub Pages base path)
+npm run build      # static site into build/ (Vercel publishes it from main)
 npm run preview    # serve the build
 node scripts/screenshot.mjs <waitMs> <w> <h> <url> <out.png> [<url> <out.png> …]   # real-time screenshots
 ```
