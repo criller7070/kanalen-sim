@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyScenario, DEFAULTS, type Params } from '../model/defaults';
 import { simulateDay } from '../model/day';
 import { scheduleRows } from '../model/schedule';
-import { businessCase, chargeCell, enduranceLine, legalBadge, reserveLine, dayFacts, fmtMaybe, investmentItems, kr, knownFigures, lowestLine, momentLine, momentParts, num, priceRows, verdictLines } from './format';
+import { businessCase, chargeCell, enduranceLine, legalBadge, reserveLine, dayFacts, fmtMaybe, investmentItems, kr, knownFigures, lowestLine, momentLine, momentParts, num, priceRows, roundLitres, verdictLines } from './format';
 import { economy } from '../model/economy';
 import { emergency } from '../model/emergency';
 import { simulateYear } from '../model/year';
@@ -135,8 +135,16 @@ describe('the Economy sheet figures', () => {
     const rows = knownFigures(unknown);
     expect(rows.map((r) => r.label)).toEqual(['Diesel saved a year', 'CO₂ saved a year', 'Electricity from the grid', 'Electricity cost', 'Investment excluding the battery']);
     for (const r of rows) expect(r.value, r.label).not.toMatch(/NaN|null|∞|Unknown/);
-    expect(rows[0].value).toMatch(/^16[0-9],[0-9]{3} l$/);
+    expect(rows[0].value).toBe(`${num(Math.round(unknown.dieselAvoided_L / 1000) * 1000)} l`);
+    expect(rows[0].value).toMatch(/^16[0-9],000 l$/);
     expect(rows[4].value).toBe('13.48 mio. kr');
+  });
+
+  it('roundLitres rounds yearly diesel to the nearest 1,000 l', () => {
+    expect(roundLitres(166_945)).toBe(167_000);
+    expect(roundLitres(1_055)).toBe(1_000);
+    expect(roundLitres(499)).toBe(0);
+    expect(roundLitres(168_000)).toBe(168_000);
   });
 
   it('the investment items put the unknown battery first as Unknown, and the rest as v2 numbers', () => {

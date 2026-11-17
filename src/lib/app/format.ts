@@ -157,11 +157,16 @@ export function businessCase(e: Economy): Figure[] {
   ];
 }
 
+/** Yearly diesel is an estimate, so it is shown to the nearest 1,000 l, everywhere (verdict, Compare, Economy). */
+export function roundLitres(n: number): number {
+  return Math.round(n / 1000) * 1000;
+}
+
 /** What the sheet can say without either price: litres, CO₂, grid energy, electricity, and the charging side's investment. */
 export function knownFigures(e: Economy): Figure[] {
   const known = (label: string, value: string): Figure => ({ label, value, known: true });
   return [
-    known('Diesel saved a year', `${num(e.dieselAvoided_L)} l`),
+    known('Diesel saved a year', `${num(roundLitres(e.dieselAvoided_L))} l`),
     known('CO₂ saved a year', `${num(e.co2Saved_t)} t`),
     known('Electricity from the grid', `${num(e.grid_MWh)} MWh a year`),
     known('Electricity cost', `${kr(e.electricity_kr)} a year`),

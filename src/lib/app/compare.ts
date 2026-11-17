@@ -3,15 +3,17 @@
  * A and B always sail the same day in the same weather (`controls.ts` › `shareDay`), so the difference is the ferry's.
  */
 import type { DayResult } from '../model/day';
-import { UI_DAY_TYPES, type Params } from '../model/defaults';
+import { DEFAULTS, UI_DAY_TYPES, type Params } from '../model/defaults';
+import { dieselPerYear_L, economy } from '../model/economy';
 import type { Weight } from '../model/weight';
 import type { YearTotals } from '../model/year';
-import { num, signed } from './format';
+import { num, roundLitres, signed } from './format';
 
 export type Summary = {
   /** Share of the day's energy on battery, 0–1. */
   share: number;
   dieselPerDay_L: number;
+  /** On the economy's measured basis (today = the measured 168,000 l), not the simulated year. */
   dieselPerYear_L: number;
   added_t: number;
   draught_m: number;
@@ -30,7 +32,7 @@ export function summarize(p: Params, day: DayResult, w: Weight, year: YearTotals
   return {
     share: t.electricShare,
     dieselPerDay_L: t.dieselLitres,
-    dieselPerYear_L: year.dieselLitres,
+    dieselPerYear_L: dieselPerYear_L(p, economy(p, year.electricShare)),
     added_t: w.added_t,
     draught_m: w.newDraught_m,
     lowest_pct: day.capacity_kWh > 0 ? (t.minSoc_kWh / day.capacity_kWh) * 100 : 0,
@@ -51,7 +53,8 @@ export type Difference = { label: string; a: string; b: string; delta: string };
 
 /**
  * The difference line, B against A. Each figure is rounded as shown, and the change is worked out from the
- * rounded figures, so "6 % → 100 %" always reads "+94 pp". Equal figures read "no change".
+ * rounded figures, so "6 % → 100 %" always reads "+94 pp". Equal figures read "no change". Diesel per day is the
+ * simulated day; diesel per year is on the economy's measured basis, rounded to 1,000 l like the verdict's.
  */
 export function differences(a: Summary, b: Summary): Difference[] {
   const row = (label: string, x: number, y: number, show: (n: number) => string, change: (d: number) => string, round: (n: number) => number): Difference => {
@@ -67,7 +70,7 @@ export function differences(a: Summary, b: Summary): Difference[] {
   return [
     row(`On battery (${b.day})`, sharePct(a.share, a.dieselPerDay_L), sharePct(b.share, b.dieselPerDay_L), (n) => `${num(n)} %`, (d) => signed(d, (n) => `${num(n)} pp`), whole),
     row('Diesel per day', a.dieselPerDay_L, b.dieselPerDay_L, litres, (d) => signed(d, litres), whole),
-    row('Diesel per year', a.dieselPerYear_L, b.dieselPerYear_L, litres, (d) => signed(d, litres), whole),
+    row(`Diesel per year (from the measured ${litres(DEFAULTS.baselineDiesel_L)})`, a.dieselPerYear_L, b.dieselPerYear_L, litres, (d) => signed(d, litres), roundLitres),
     row('Added weight', a.added_t, b.added_t, (n) => `${num(n, 1)} t`, (d) => signed(d, (n) => `${num(n, 1)} t`), tenth),
     row('Draught', a.draught_m, b.draught_m, (n) => `${num(n, 3)} m`, (d) => signed(d * 100, (n) => `${num(n, 1)} cm`), mm),
     row('Lowest battery', a.lowest_pct, b.lowest_pct, (n) => `${num(n)} %`, (d) => signed(d, (n) => `${num(n)} pp`), whole),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, type Params } from '../model/defaults';
 import { simulateDay } from '../model/day';
+import { economy } from '../model/economy';
 import { weight } from '../model/weight';
 import { simulateYear } from '../model/year';
 import { differences, scenarioLine, summarize } from './compare';
@@ -22,18 +23,32 @@ describe('compare: Today against your scenario', () => {
     expect(row(rows, 'On battery (winter weekday)')).toMatchObject({ a: '6 %', b: '100 %', delta: '+94 pp' });
   });
 
-  it('diesel per year: about 191,800 l → 1,192 l', () => {
-    const r = row(rows, 'Diesel per year');
-    expect(r.a).toMatch(/^191,\d{3} l$/);
-    expect(r.b).toBe('1,192 l');
-    expect(r.delta).toMatch(/^−190,\d{3} l$/);
+  it('diesel per year, from the measured 168,000 l: Today 168,000 l, the default B 1,000 l, so −167,000 l as the verdict says', () => {
+    const r = row(rows, 'Diesel per year (from the measured 168,000 l)');
+    expect(r).toMatchObject({ a: '168,000 l', b: '1,000 l', delta: '−167,000 l' });
+    // The verdict's "Diesel saved: 167,000 l a year" is the same number.
+    const saved = economy(DEFAULTS, simulateYear(DEFAULTS).electricShare).dieselAvoided_L;
+    expect(Math.round(saved / 1000) * 1000).toBe(167_000);
+  });
+
+  it('a scenario that is not Today burns the measured 168,000 l × (1 − its electric share), rounded to 1,000 l', () => {
+    const half = { ...DEFAULTS, batteryModules: 90 };
+    const s = sum(half);
+    expect(s.dieselPerYear_L).toBeCloseTo(168_000 * (1 - simulateYear(half).electricShare), 6);
+    const r = row(differences(sum(today), s), 'Diesel per year (from the measured 168,000 l)');
+    expect(r.b).toMatch(/^\d{1,3}(,\d{3})? l$/);
+    expect(r.b.replace(/\D/g, '').endsWith('000')).toBe(true);
+  });
+
+  it('Today is the measured 168,000 l, not its simulated year', () => {
+    expect(sum(today).dieselPerYear_L).toBe(168_000);
   });
 
   it('has the eight rows of the difference line, in order', () => {
     expect(rows.map((r) => r.label)).toEqual([
       'On battery (winter weekday)',
       'Diesel per day',
-      'Diesel per year',
+      'Diesel per year (from the measured 168,000 l)',
       'Added weight',
       'Draught',
       'Lowest battery',

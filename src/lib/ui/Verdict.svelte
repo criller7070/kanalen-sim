@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Verdict } from '$lib/model/verdict';
-  import { num, verdictLines } from '$lib/app/format';
+  import { num, roundLitres, verdictLines } from '$lib/app/format';
 
   interface Props {
     v: Verdict;
@@ -40,7 +40,7 @@
   {/if}
   <p class="vs">
     <span>Today's ferry: <b>{num(todayShare * 100)} %</b> on battery</span>
-    <span>Diesel saved: <b>{num(Math.round(dieselSavedPerYear_L / 1000) * 1000)} l a year</b></span>
+    <span>Diesel saved: <b>{num(roundLitres(dieselSavedPerYear_L))} l a year</b></span>
   </p>
 </div>
 

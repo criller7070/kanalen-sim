@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyScenario, DEFAULTS, TODAY, withModules, type Params } from './defaults';
-import { annuity, breakEvenCurve, economy, investment } from './economy';
+import { annuity, breakEvenCurve, dieselPerYear_L, economy, investment } from './economy';
 import { simulateYear } from './year';
 
 const share = simulateYear(DEFAULTS).electricShare;
@@ -139,5 +139,18 @@ describe('baseline and loan', () => {
   it('the annuity matches the textbook formula and handles a 0 % loan', () => {
     expect(annuity(1_000_000, 0.03, 15)).toBeCloseTo(83_766.58, 1);
     expect(annuity(1_500, 0, 15)).toBe(100);
+  });
+});
+
+describe('diesel per year on the measured basis', () => {
+  it("today's ferry burns the measured 168,000 l whatever its simulated year says", () => {
+    const today = applyScenario(DEFAULTS, 'today');
+    expect(dieselPerYear_L(today, economy(today, 0.06))).toBe(168_000);
+  });
+
+  it('any other scenario burns 168,000 l × (1 − its electric share), the complement of "diesel saved"', () => {
+    const e = economy(DEFAULTS, 0.75);
+    expect(dieselPerYear_L(DEFAULTS, e)).toBeCloseTo(42_000, 6);
+    expect(dieselPerYear_L(DEFAULTS, e) + e.dieselAvoided_L).toBeCloseTo(168_000, 6);
   });
 });

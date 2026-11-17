@@ -150,6 +150,14 @@ function breakEven(p: Params, inv: Investment, y: ReturnType<typeof yearly>): nu
   return y.dieselAvoided_L > 0 && p.loanYears > 0 ? Math.max(0, (inv.net_kr / p.loanYears - y.other_kr) / y.dieselAvoided_L) : Infinity;
 }
 
+/**
+ * Diesel a scenario burns in a year, on the economy's measured basis: today's ferry is the measured 168,000 l, any
+ * other scenario burns that × (1 − its electric share). The same basis as "diesel saved", so the two always add up.
+ */
+export function dieselPerYear_L(p: Params, e: Economy): number {
+  return e.isBaseline ? p.baselineDiesel_L : p.baselineDiesel_L - e.dieselAvoided_L;
+}
+
 /** The business case of a scenario. `electricShare` defaults to the share of the simulated year. */
 export function economy(p: Params, electricShare: number = simulateYear(p).electricShare): Economy {
   const inv = investment(p);
