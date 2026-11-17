@@ -6,6 +6,8 @@ the ferry, and what that costs in weight, charging time, diesel and money. It is
 general-arrangement drawing and runs entirely in the browser, so the site is a static page, hosted on Vercel.
 Built by DTU Innovation Pilot group 15 for Lemvig Kommune. The figures are estimates, not official numbers.
 
+**Live:** <https://kanalen-sim.vercel.app>. Vercel publishes every push to `main` there; see [docs/deployment.md](docs/deployment.md).
+
 ## How to present
 
 1. Open the site. It starts on **The day**: the ferry, the battery over the day and the departure schedule,
