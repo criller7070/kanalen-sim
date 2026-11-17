@@ -19,8 +19,8 @@ Built by DTU Innovation Pilot group 15 for Lemvig Kommune. The figures are estim
    - **Compare:** puts today's ferry (A) above your scenario (B), with a line for the difference.
 3. **Play the day:** press space to start or stop, and ←/→ to step 15 minutes. The ship, the battery chart, the
    departure schedule and the maps all follow the same clock. Click the chart to jump to a time.
-4. **Share link** in the title block copies a link to exactly what is on screen. Open it and you get the same
-   controls and sheet.
+4. **Share link** in the title block copies a link that carries the six controls and Compare, not the sheet or the
+   time of day. Open it and you get the same scenario.
 5. Use the tabs to move between the sheets:
    - **The day:** the main sheet.
    - **Route:** the sea chart with the moving ferry, and the depth under the keel.
