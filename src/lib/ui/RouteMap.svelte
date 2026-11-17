@@ -2,7 +2,7 @@
   The Route sheet's chart (spec §8): the Open Waters sea chart (or positron with OpenSeaMap seamarks when it
   can't load), the route, the Thyborøn charger and the ferry where the clock says it is, labelled with its speed,
   battery and the energy used this crossing. On the sea chart it also reads the seabed along the route for the
-  depth profile, from the chart's own elevation data. Without WebGL or offline it says so and the sheet carries on.
+  depth profile, from the chart's own elevation data. Without WebGL or offline it draws the route as plain SVG (`RouteFallback`) and says so; the sheet carries on.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -11,6 +11,7 @@
   import { bearingAt, pointAt, ROUTE } from '$lib/map/route';
   import { FALLBACK, paletteFor, resolveStyle } from '$lib/map/style';
   import { loadMapLibre, MAP_LOAD_TIMEOUT_MS } from '$lib/map/maplibre';
+  import RouteFallback from './RouteFallback.svelte';
   import { allUnknown, depthFromElevation, sampleDepths, type DepthSample } from '$lib/map/depth';
 
   interface Props {
@@ -191,7 +192,8 @@
 <div class="routemap" data-status={status} data-kind={kind}>
   <div class="map" bind:this={box} class:hidden={status === 'unavailable'}></div>
   {#if status === 'unavailable'}
-    <p class="unavailable">Map unavailable – the chart could not be loaded here (offline, or no WebGL). The rest of the sheet still works.</p>
+    <RouteFallback {position} {charging} {label} w={1800} h={560} font={16} />
+    <p class="unavailable">Map unavailable – the chart could not be loaded here (offline, or no WebGL). The route is drawn without it.</p>
   {:else if status === 'ready' && kind === 'fallback'}
     <p class="kind">Sea chart unavailable · OpenFreeMap with OpenSeaMap seamarks</p>
   {/if}
@@ -215,15 +217,14 @@
 
   .unavailable {
     position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
+    right: 0.75rem;
+    bottom: 0.5rem;
     margin: 0;
-    padding: 2rem;
-    text-align: center;
-    font-size: 0.9375rem;
+    padding: 0.125rem 0.5rem;
+    font-size: 0.75rem;
     color: var(--ink-2);
-    background: var(--paper);
+    background: rgb(248 249 247 / 0.9);
+    white-space: nowrap;
   }
 
   .kind {

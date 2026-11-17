@@ -74,3 +74,8 @@ export function wrapLabel(text: string, maxChars: number): string[] {
   }
   return unglue(greedy(words, maxChars));
 }
+
+/** Whether two horizontal spans [from, to] come within `gap` of each other: used to keep two chart labels apart. */
+export function spansOverlap(a: [number, number], b: [number, number], gap = 0): boolean {
+  return a[0] < b[1] + gap && b[0] < a[1] + gap;
+}

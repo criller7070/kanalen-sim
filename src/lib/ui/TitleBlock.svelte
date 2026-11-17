@@ -1,7 +1,8 @@
 <script lang="ts">
   import { app } from '$lib/app/state.svelte';
   import { dayFacts, num } from '$lib/app/format';
-  import { download, scheduleCsv } from '$lib/app/csv';
+  import { encodeState } from '$lib/app/url';
+  import { csvSummary, download, scheduleCsv } from '$lib/app/csv';
   import { CHARGER_RANGE, MODULE_RANGE, SPEED_RANGE, UI_DAY_TYPES, WEATHER, WEATHER_IDS } from '$lib/model/defaults';
 
   const b = $derived(app.b);
@@ -13,14 +14,16 @@
   let copied = $state(false);
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 
-  /** The departure schedule of your scenario, named after its controls. */
+  /** The departure schedule and a summary of your scenario, named after its controls. */
   function exportCsv() {
-    download(`kanalen-${b.dayType}-${b.weather}-${b.batteryModules}-modules-${b.charger_kW}kW-${num(b.cruiseSpeed_kn, 1)}kn.csv`, scheduleCsv(app.rowsB));
+    download(`kanalen-${b.dayType}-${b.weather}-${b.batteryModules}-modules-${b.charger_kW}kW-${num(b.cruiseSpeed_kn, 1)}kn.csv`, scheduleCsv(app.rowsB, csvSummary(b, app.verdictB, app.dayB, app.economyB)));
   }
 
   async function share() {
     try {
-      await navigator.clipboard.writeText(location.href);
+      // Built from the state, not `location.href`: the address bar lags a change by the URL debounce.
+      const q = encodeState(app.url);
+      await navigator.clipboard.writeText(location.origin + location.pathname + (q ? `?${q}` : ''));
       copied = true;
       clearTimeout(copiedTimer);
       copiedTimer = setTimeout(() => (copied = false), 2000);

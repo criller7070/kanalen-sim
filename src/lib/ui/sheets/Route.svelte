@@ -80,7 +80,9 @@
     top: 0.625rem;
     left: 0.625rem;
     z-index: 2;
-    width: 18rem;
+    /* The play bar inside is 18rem wide, so the card is that plus its padding. */
+    width: 19.5rem;
+    box-sizing: border-box;
     padding: 0.5rem 0.75rem 0.375rem;
     background: rgb(248 249 247 / 0.94);
     border: 1px solid var(--hair);

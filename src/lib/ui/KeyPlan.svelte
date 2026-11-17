@@ -7,9 +7,10 @@
   import { onMount } from 'svelte';
   import 'maplibre-gl/dist/maplibre-gl.css';
   import type { Map as MlMap, Marker } from 'maplibre-gl';
-  import { bearingAt, fitToBox, pointAt, ROUTE } from '$lib/map/route';
+  import { bearingAt, pointAt, ROUTE } from '$lib/map/route';
   import { FALLBACK, paletteFor } from '$lib/map/style';
   import { loadMapLibre, MAP_LOAD_TIMEOUT_MS } from '$lib/map/maplibre';
+  import RouteFallback from './RouteFallback.svelte';
 
   let { position, charging, onopen }: { position: number; charging: boolean; onopen?: () => void } = $props();
 
@@ -118,18 +119,6 @@
     chargerEl.querySelector('.kp-charger')?.classList.toggle('on', charging);
   });
 
-  // The static drawing for when there is no map.
-  const W = 300;
-  const H = 160;
-  const fit = fitToBox(W, H, 24);
-  const path = ROUTE.map((p, i) => {
-    const [x, y] = fit(p);
-    return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
-  }).join(' ');
-  const here = $derived(fit(pointAt(position)));
-  const [tx, ty] = fit(ROUTE[0]);
-  const [ax, ay] = fit(ROUTE[ROUTE.length - 1]);
-
   function onkey(e: KeyboardEvent) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -151,13 +140,7 @@
 >
   <div class="map" bind:this={box} class:hidden={status === 'unavailable'}></div>
   {#if status === 'unavailable'}
-    <svg class="static" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-      <path d={path} fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4" />
-      <circle cx={tx} cy={ty} r="5" fill={charging ? 'var(--charge)' : 'var(--paper)'} stroke="var(--charge)" stroke-width="1.5" />
-      <circle cx={here[0]} cy={here[1]} r="4" fill="var(--ink)" />
-      <text x={tx} y={ty + 19} text-anchor="middle" class="lbl">Thyborøn · charger</text>
-      <text x={ax} y={ay - 9} text-anchor="middle" class="lbl">Agger</text>
-    </svg>
+    <RouteFallback {position} {charging} />
     <p class="note">Map unavailable</p>
   {/if}
 </div>
@@ -182,23 +165,6 @@
 
   .map.hidden {
     display: none;
-  }
-
-  .static {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    background: var(--paper);
-  }
-
-  .static text {
-    font-family: 'Barlow Semi Condensed', sans-serif;
-    font-weight: 600;
-    font-size: 11px;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    fill: var(--ink);
   }
 
   .note {

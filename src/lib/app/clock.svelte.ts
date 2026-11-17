@@ -63,6 +63,11 @@ export class Clock {
     this.t = t;
   }
 
+  /** Brings the clock back into the window, for when the day gets shorter under it (a faster speed) or `?t=` is out of range. */
+  clamp(w: Window) {
+    this.t = Math.min(w.to, Math.max(w.from, this.t));
+  }
+
   /** Step by `min` minutes (←/→ give ±15), stopping at the ends of the window. */
   jump(min: number, w: Window) {
     this.t = Math.min(w.to, Math.max(w.from, this.t + min));

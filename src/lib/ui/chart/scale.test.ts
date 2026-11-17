@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS } from '../../model/defaults';
 import { simulateDay } from '../../model/day';
-import { linear, rushSpans, socSeries, ticks, wrapLabel } from './scale';
+import { linear, rushSpans, socSeries, spansOverlap, ticks, wrapLabel } from './scale';
 
 describe('chart scales', () => {
   it('linear maps the domain onto the range, including reversed ranges', () => {
@@ -74,5 +74,17 @@ describe('wrapping a chart label', () => {
     expect(wrapLabel('Short', 20)).toEqual(['Short']);
     expect(wrapLabel('Extraordinarily long', 5)).toEqual(['Extraordinarily', 'long']);
     expect(wrapLabel('', 5)).toEqual([]);
+  });
+});
+
+describe('spansOverlap', () => {
+  it('spans that cross overlap, spans apart do not', () => {
+    expect(spansOverlap([0, 10], [8, 20])).toBe(true);
+    expect(spansOverlap([0, 10], [12, 20])).toBe(false);
+  });
+
+  it('the gap counts: a RUSH tag and a cursor label a hair apart still collide', () => {
+    expect(spansOverlap([0, 10], [11, 20], 2)).toBe(true);
+    expect(spansOverlap([0, 10], [11, 20], 0)).toBe(false);
   });
 });

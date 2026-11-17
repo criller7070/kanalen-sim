@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { replaceState } from '$app/navigation';
   import { app, SHEETS } from '$lib/app/state.svelte';
   import { decodeState, encodeState, scenariosFromUrl } from '$lib/app/url';
@@ -18,6 +18,7 @@
     // A time in the address (?t=06:06) opens the day at that minute.
     const t = parseTime(new URLSearchParams(location.search).get('t'));
     if (t !== null) clock.seek(t);
+    clock.clamp(dayWindow(app.dayB));
     // ?sheet=whatif opens that sheet (for screenshots); like ?t it is read once and not written back.
     const sheet = SHEETS.find((x) => x.id === new URLSearchParams(location.search).get('sheet'));
     if (sheet) app.go(sheet.id);
@@ -28,6 +29,11 @@
   const win = $derived(dayWindow(app.dayB));
   $effect(() => {
     if (clock.playing) return clock.run(() => win);
+  });
+  // A shorter day (a faster speed) must not leave the clock after its end.
+  $effect(() => {
+    const w = win;
+    untrack(() => clock.clamp(w));
   });
 
   function onkey(e: KeyboardEvent) {

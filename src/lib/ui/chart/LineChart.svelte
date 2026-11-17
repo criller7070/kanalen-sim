@@ -48,7 +48,7 @@
 </script>
 
 <script lang="ts">
-  import { linear, wrapLabel } from './scale';
+  import { linear, spansOverlap, wrapLabel } from './scale';
 
   interface Props {
     series: Series[];
@@ -108,6 +108,32 @@
     }
     return null;
   }
+
+  /** A band's label: its lines, and where it prints (start of the band if it fits, else hanging left from its right edge). */
+  function bandLabel(b: Band) {
+    const bx0 = sx(Math.max(b.from, x.min));
+    const bx1 = sx(Math.min(b.to, x.max));
+    const lines = b.wrap ? wrapLabel(b.label, Math.max(8, Math.floor((bx1 - bx0 - 0.5 * rem) / (0.42 * rem)))) : [b.label];
+    const width = Math.max(0, ...lines.map((t) => t.length)) * 0.5 * rem;
+    const fits = width <= bx1 - bx0;
+    const ax = fits ? bx0 + 0.25 * rem : bx1 - 0.25 * rem;
+    return { lines, fits, ax, span: (fits ? [ax, ax + width] : [ax - width, ax]) as [number, number] };
+  }
+
+  /** How many lines the cursor's label drops, so it doesn't print over a band's label at the top (the "RUSH" tag). */
+  const cursorDrop = $derived.by(() => {
+    if (cursor === undefined || !cursorLabel) return 0;
+    const cx = sx(cursor);
+    const len = cursorLabel.length * 0.5 * rem;
+    const span: [number, number] = cx < w * 0.7 ? [cx + 0.375 * rem, cx + 0.375 * rem + len] : [cx - 0.375 * rem - len, cx - 0.375 * rem];
+    let drop = 0;
+    for (const b of bands) {
+      if (b.labelAt === 'bottom') continue;
+      const l = bandLabel(b);
+      if (spansOverlap(span, l.span, 0.25 * rem)) drop = Math.max(drop, l.lines.length);
+    }
+    return drop;
+  });
 
   const tip = $derived(hover === null ? '' : tooltip ? tooltip(hover) : `${x.format(hover)} · ${y.format(yAt(hover) ?? 0)}`);
 
@@ -174,14 +200,11 @@
       {/each}
 
       {#each bands as b, i (i)}
-        {@const bx0 = sx(Math.max(b.from, x.min))}
-        {@const bx1 = sx(Math.min(b.to, x.max))}
         <!-- A label wider than its band hangs left from the band's right edge instead of running out of the chart; a wrapping one breaks into lines instead. -->
-        {@const lines = b.wrap ? wrapLabel(b.label, Math.max(8, Math.floor((bx1 - bx0 - 0.5 * rem) / (0.42 * rem)))) : [b.label]}
-        {@const fits = Math.max(0, ...lines.map((t) => t.length)) * 0.5 * rem <= bx1 - bx0}
-        {@const y0 = b.labelAt === 'bottom' ? sy(y.min) - 0.375 * rem - (lines.length - 1) * 0.8 * rem : m.t + 0.75 * rem}
-        <text class="band-l lbl" style:fill={b.labelFill} text-anchor={fits ? 'start' : 'end'} x={fits ? bx0 + 0.25 * rem : bx1 - 0.25 * rem} y={y0}>
-          {#each lines as t, k (k)}<tspan x={fits ? bx0 + 0.25 * rem : bx1 - 0.25 * rem} dy={k === 0 ? 0 : 0.8 * rem}>{t}</tspan>{/each}
+        {@const l = bandLabel(b)}
+        {@const y0 = b.labelAt === 'bottom' ? sy(y.min) - 0.375 * rem - (l.lines.length - 1) * 0.8 * rem : m.t + 0.75 * rem}
+        <text class="band-l lbl" style:fill={b.labelFill} text-anchor={l.fits ? 'start' : 'end'} x={l.ax} y={y0}>
+          {#each l.lines as t, k (k)}<tspan x={l.ax} dy={k === 0 ? 0 : 0.8 * rem}>{t}</tspan>{/each}
         </text>
       {/each}
 
@@ -214,7 +237,7 @@
         {@const cy = yAt(cursor)}
         <line class="cursor" x1={cx} x2={cx} y1={m.t} y2={sy(y.min)} />
         {#if cursorLabel}
-          <text class="cursor-l" x={cx + (right ? 0.375 : -0.375) * rem} y={m.t + 0.75 * rem} text-anchor={right ? 'start' : 'end'}>{cursorLabel}</text>
+          <text class="cursor-l" x={cx + (right ? 0.375 : -0.375) * rem} y={m.t + (0.75 + cursorDrop * 0.8) * rem} text-anchor={right ? 'start' : 'end'}>{cursorLabel}</text>
         {/if}
         {#if cy !== null}<circle class="dot" cx={cx} cy={sy(cy)} r={0.2 * rem} />{/if}
       {/if}

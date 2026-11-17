@@ -29,6 +29,35 @@ describe('the clock', () => {
     expect(SPEEDS).toEqual([60, 300, 600, 1800]);
   });
 
+  it('clamp brings a time past the end of a shorter day back to its end', () => {
+    const slow = dayWindow(simulateDay({ ...DEFAULTS, cruiseSpeed_kn: 2 }));
+    const c = new Clock();
+    c.seek(1560); // 02:00 +1d, inside the 2 kn day
+    c.clamp(slow);
+    expect(c.t).toBe(1560);
+    c.clamp(dayWindow(simulateDay(DEFAULTS))); // back at 10.5 kn the day ends at 24:00
+    expect(c.t).toBe(1440);
+  });
+
+  it('clamp also lifts a time before the day, and leaves a time inside it alone', () => {
+    const w = dayWindow(simulateDay(DEFAULTS));
+    const c = new Clock();
+    c.seek(10);
+    c.clamp(w);
+    expect(c.t).toBe(w.from);
+    c.seek(600);
+    c.clamp(w);
+    expect(c.t).toBe(600);
+  });
+
+  it('a ?t= far past the day opens at the end of the window', () => {
+    const w = dayWindow(simulateDay(DEFAULTS));
+    const c = new Clock();
+    c.seek(parseTime('999999')!);
+    c.clamp(w);
+    expect(c.t).toBe(w.to);
+  });
+
   it('tick at ×300: one real second = 5 minutes, wrapping at the end', () => {
     const c = new Clock();
     c.seek(1000);
