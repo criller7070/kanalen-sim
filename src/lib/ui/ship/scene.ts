@@ -7,8 +7,12 @@ import type { ScheduleRow } from '../../model/schedule';
 import { SHIP } from '../../model/defaults';
 
 export interface Scene {
-  /** Charging arm: 0 = parked at the tower, 1 = at the ship's socket. */
+  /** Charging arm: 0 = parked at the tower, 1 = at the ship's socket. Always 0 on a quay without a tower. */
   arm: number;
+  /** Shore connector, tower or cable: 0 = unplugged, 1 = plugged in. */
+  plug: number;
+  /** What carries the charge: the automatic ZPP800 tower, or today's manual shore cable. */
+  via: 'tower' | 'cable';
   flow: 'charge' | 'battery' | 'diesel' | 'none';
   /** 0–1, scales the flow's dash speed and width. */
   flowStrength: number;
@@ -25,8 +29,9 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 /**
  * The scene at a moment. `stop` is the stop the ferry lies at (`stopSpan`), for the cars: they drive off in its
  * first 40 % and on in the next 40 %, then wait aboard. Without it a docked ferry has its cars aboard.
+ * `hasTower` is false for today's ferry (`daytimeCharging` off): it has no tower, only a shore cable used overnight.
  */
-export function sceneAt(live: LiveState, stop?: { from: number; to: number } | null): Scene {
+export function sceneAt(live: LiveState, stop?: { from: number; to: number } | null, hasTower = true): Scene {
   const sailing = live.kind === 'sail';
   const flow: Scene['flow'] =
     live.shore_kW > 0 ? 'charge' : live.diesel_kW > 0 ? 'diesel' : sailing && live.battery_kW < 0 ? 'battery' : 'none';
@@ -40,7 +45,9 @@ export function sceneAt(live: LiveState, stop?: { from: number; to: number } | n
   }
 
   return {
-    arm: clamp01(live.plug),
+    arm: hasTower ? clamp01(live.plug) : 0,
+    plug: clamp01(live.plug),
+    via: hasTower ? 'tower' : 'cable',
     flow,
     flowStrength: clamp01(kW / FULL_FLOW_KW),
     propeller: sailing ? clamp01(live.load_kW / (SHIP.motors * SHIP.motor_kW)) : 0,

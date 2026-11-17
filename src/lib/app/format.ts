@@ -1,5 +1,6 @@
 /** Number formatting used across the UI (English, thin thousands separators). */
 import { formatClock, type ScheduleRow } from '../model/schedule';
+import { formatTime, MIN_PER_DAY } from '../model/timetable';
 import type { LiveState } from '../model/day';
 import type { Economy, Investment } from '../model/economy';
 import type { Params } from '../model/defaults';
@@ -68,6 +69,25 @@ export function chargeCell(r: ScheduleRow): string {
   return r.fullAfter_min === null
     ? `${added} · ${num(r.available_min)} min`
     : `${added} · full after ${num(r.fullAfter_min)} of ${num(r.available_min)} min`;
+}
+
+const dayIndex = (min: number) => Math.floor(Math.round(min) / MIN_PER_DAY);
+
+/**
+ * The four clock times of a round trip as plain "HH:MM", each with how many midnights it lies after the round
+ * trip's own departure: the table prints a small "+1" only where a round trip crosses midnight.
+ */
+export function scheduleTimes(r: ScheduleRow): { text: string; plus: number }[] {
+  const base = dayIndex(r.departThyboron);
+  return [r.departThyboron, r.arriveAgger, r.departAgger, r.arriveThyboron].map((m) => ({ text: formatTime(m), plus: dayIndex(m) - base }));
+}
+
+/** Per row: the day number (1 = the day after the service day) when the row is the first to depart on a new day, else null. */
+export function dayStarts(rows: readonly ScheduleRow[]): (number | null)[] {
+  return rows.map((r, i) => {
+    const d = dayIndex(r.departThyboron);
+    return d > (i === 0 ? 0 : dayIndex(rows[i - 1].departThyboron)) ? d : null;
+  });
 }
 
 const PLACE = { thyboron: 'Thyborøn', agger: 'Agger' } as const;
@@ -170,7 +190,7 @@ export function knownFigures(e: Economy): Figure[] {
     known('CO₂ saved a year', `${num(e.co2Saved_t)} t`),
     known('Electricity from the grid', `${num(e.grid_MWh)} MWh a year`),
     known('Electricity cost', `${kr(e.electricity_kr)} a year`),
-    known('Investment excluding the battery', kr(e.investment.excludingBattery_kr))
+    known('Investment excluding the battery, before contingency and grant', kr(e.investment.excludingBattery_kr))
   ];
 }
 

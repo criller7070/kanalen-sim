@@ -14,7 +14,7 @@
   import type { Warning } from '$lib/model/verdict';
   import type { Weight } from '$lib/model/weight';
   import DetailB from './DetailB.svelte';
-  import { ARM_PIVOT, armTip, barShare, DECK, frameX as fx, UNITS_PER_METRE, WATERLINE_Y, waterlineShift } from './geometry';
+  import { ARM_PIVOT, armTip, barShare, CABLE_SOCKET, cableEnd, cablePath, DECK, frameX as fx, UNITS_PER_METRE, WATERLINE_Y, waterlineShift } from './geometry';
   import type { Scene } from './scene';
 
   interface Props {
@@ -28,9 +28,11 @@
     warnings?: Warning[];
     /** Compare's halves: the ship alone, without the callouts and Detail B, cropped to fit half the height. */
     compact?: boolean;
+    /** The quay has the ZPP800 tower. Today's ferry has none: a manual shore cable, used overnight (`p.daytimeCharging`). */
+    hasTower?: boolean;
   }
 
-  let { live, p, w, scene, charge_kW, stopMinutes, warnings = [], compact = false }: Props = $props();
+  let { live, p, w, scene, charge_kW, stopMinutes, warnings = [], compact = false, hasTower = true }: Props = $props();
 
   const id = $props.id();
   const hatch = `${id}-hatch`;
@@ -78,6 +80,8 @@
   const flowCharge = $derived(
     `M-90 142 L-90 154 L30 154 L30 ${ARM_PIVOT.y + 4} L${tip.x - 4} ${tip.y - 2} L${tip.x} ${tip.y + 26} L${tip.x} 172 L${fx(22) + 12} 172`
   );
+  /** Today's cable, plugged in: grid box → quay → the ship's socket → the battery room. */
+  const flowCable = `M-68 130 Q10 152 ${CABLE_SOCKET.x} ${CABLE_SOCKET.y} L${CABLE_SOCKET.x} 172 L${fx(22) + 12} 172`;
   const flowBetweenRooms = `M${fx(24.5)} 172 L${fx(47.5) + 12} 172`;
   const flowBattery = [`M${fx(22)} 178 L150 178 L150 204`, `M${fx(50)} 178 L850 178 L850 204`];
   const flowDiesel = [`M${fx(14) + 4.5} 94 L${fx(14) + 4.5} 184 L156 184 L156 204`, `M${fx(58) + 4.5} 94 L${fx(58) + 4.5} 184 L844 184 L844 204`];
@@ -147,13 +151,20 @@
   <circle cx="-84" cy="119" r="8" class="ink-12 open" />
   <text x="-148" y="90" class="lbl small">10 kV grid</text>
 
-  <!-- ZPP800 tower and arm -->
-  <rect x="22" y="-52" width="16" height="194" fill="#fff" class="ink-16" />
-  <rect x="16" y="-60" width="28" height="10" fill="var(--ink)" />
-  <path class="arm" d="M{ARM_PIVOT.x} {ARM_PIVOT.y} L{tip.x} {tip.y}" stroke="var(--ink)" stroke-width="7" />
-  <path class="arm" d="M{ARM_PIVOT.x} {ARM_PIVOT.y} L{tip.x} {tip.y}" stroke="#fff" stroke-width="3.6" />
-  <path d="M{tip.x} {tip.y} L{tip.x} {tip.y + 18}" stroke="var(--ink)" stroke-width="2.4" />
-  <rect x={tip.x - 8} y={tip.y + 16} width="16" height="12" fill="var(--ink)" />
+  {#if hasTower}
+    <!-- ZPP800 tower and arm -->
+    <rect x="22" y="-52" width="16" height="194" fill="#fff" class="ink-16" />
+    <rect x="16" y="-60" width="28" height="10" fill="var(--ink)" />
+    <path class="arm" d="M{ARM_PIVOT.x} {ARM_PIVOT.y} L{tip.x} {tip.y}" stroke="var(--ink)" stroke-width="7" />
+    <path class="arm" d="M{ARM_PIVOT.x} {ARM_PIVOT.y} L{tip.x} {tip.y}" stroke="#fff" stroke-width="3.6" />
+    <path d="M{tip.x} {tip.y} L{tip.x} {tip.y + 18}" stroke="var(--ink)" stroke-width="2.4" />
+    <rect x={tip.x - 8} y={tip.y + 16} width="16" height="12" fill="var(--ink)" />
+  {:else}
+    <!-- No tower: a plain shore cable from the grid box, laid on the quay; the free end plugs into the ship's socket -->
+    <text x="-60" y="90" class="lbl small">Shore cable · {num(p.charger_kW)} kW · overnight only</text>
+    <path d={cablePath(scene.plug)} class="cable" />
+    <rect x={cableEnd(scene.plug).x - 3} y={cableEnd(scene.plug).y - 4} width="6" height="8" fill="var(--ink)" />
+  {/if}
 
   <!-- A car on the quay: driving off (arrow ashore) or waiting to drive on (arrow to the ship) -->
   {#if scene.cars === 'off'}
@@ -196,6 +207,10 @@
       <line class="prop" class:spin={scene.propeller > 0} x1={i ? x + 19 : x - 19} y1="211" x2={i ? x + 19 : x - 19} y2="233" />
     {/each}
 
+    {#if !hasTower}
+      <rect x={CABLE_SOCKET.x - 1} y={CABLE_SOCKET.y - 6} width="14" height="12" fill="#fff" class="ink-14" />
+    {/if}
+
     <!-- Ramps: down on the quay the ferry lies at, up otherwise -->
     <path d={live.quay === 'thyboron' ? 'M80 142 L46 146' : 'M80 142 L56 102'} stroke="var(--ink)" stroke-width="4" />
     <path d={live.quay === 'agger' ? 'M920 142 L954 146' : 'M920 142 L944 102'} stroke="var(--ink)" stroke-width="4" />
@@ -232,7 +247,7 @@
 
   <!-- Power flows: green from the grid into the battery rooms; to the thrusters on battery or diesel -->
   {#if scene.flow === 'charge'}
-    <path class="flow charge" d={flowCharge} />
+    <path class="flow charge" d={scene.via === 'cable' ? flowCable : flowCharge} />
     <path class="flow charge" d={flowBetweenRooms} />
   {:else if scene.flow === 'battery'}
     {#each flowBattery as d (d)}<path class="flow charge" {d} />{/each}
@@ -252,7 +267,7 @@
   {#if !compact}
   <!-- CALLOUT: charging, beside the arm -->
   <g class="callout">
-    <text x={CX} y="-74" class="lbl head">Charging at Thyborøn · Zinus ZPP800</text>
+    <text x={CX} y="-74" class="lbl head">{hasTower ? 'Charging at Thyborøn · Zinus ZPP800' : 'Shore cable at Thyborøn · overnight only'}</text>
     <text x={CX} y="-44" class="val">{Math.round(charge_kW)} kW<tspan class="note" dx="8">{chargeNote}</tspan></text>
     <text x={CX} y="-24" class="note">{minutesLine}</text>
     {#each chargerNotes as n, i (n.id)}
@@ -340,6 +355,13 @@
   .arm {
     fill: none;
     stroke-linecap: square;
+  }
+
+  .cable {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.6;
+    stroke-linecap: round;
   }
 
   .car path:first-child,

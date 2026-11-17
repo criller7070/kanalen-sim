@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyScenario, DEFAULTS, type Params } from '../model/defaults';
 import { simulateDay } from '../model/day';
 import { scheduleRows } from '../model/schedule';
-import { businessCase, chargeCell, enduranceLine, legalBadge, reserveLine, dayFacts, fmtMaybe, investmentItems, kr, knownFigures, lowestLine, momentLine, momentParts, num, priceRows, roundLitres, verdictLines } from './format';
+import { dayStarts, scheduleTimes, businessCase, chargeCell, enduranceLine, legalBadge, reserveLine, dayFacts, fmtMaybe, investmentItems, kr, knownFigures, lowestLine, momentLine, momentParts, num, priceRows, roundLitres, verdictLines } from './format';
 import { economy } from '../model/economy';
 import { emergency } from '../model/emergency';
 import { simulateYear } from '../model/year';
@@ -60,6 +60,38 @@ describe('departure schedule charging cell', () => {
 
   it('no charger by day: says so instead of "+0 kWh"', () => {
     expect(chargeCell({ ...rows[0], chargePower_kW: 0, added_kWh: 0 })).toBe('No charging by day');
+  });
+});
+
+describe('departure schedule past midnight', () => {
+  const slow = { ...DEFAULTS, dayType: 'non-stop' as const, cruiseSpeed_kn: 2 };
+  const rows = scheduleRows(slow, simulateDay(slow));
+  const first = scheduleRows(DEFAULTS, simulateDay(DEFAULTS));
+
+  it('an ordinary day has no day change anywhere', () => {
+    expect(dayStarts(first).every((d) => d === null)).toBe(true);
+    expect(scheduleTimes(first[0]).map((c) => c.plus)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('marks the first row that starts after midnight, once per day', () => {
+    const marks = dayStarts(rows);
+    const days = marks.filter((d) => d !== null);
+    expect(days.length).toBeGreaterThan(0);
+    expect(days[0]).toBe(1);
+    expect(new Set(days).size).toBe(days.length);
+    const i = marks.findIndex((d) => d === 1);
+    expect(rows[i].departThyboron).toBeGreaterThanOrEqual(1440);
+    expect(rows[i - 1].departThyboron).toBeLessThan(1440);
+  });
+
+  it('cells keep plain HH:MM and carry the day change as a separate +1', () => {
+    for (const r of rows) for (const c of scheduleTimes(r)) expect(c.text).toMatch(/^\d{2}:\d{2}$/);
+    // A round trip that leaves before midnight and gets back after it: only the late cells say +1.
+    const crossing = rows.find((r) => r.departThyboron < 1440 && r.arriveThyboron >= 1440)!;
+    expect(crossing).toBeDefined();
+    const cells = scheduleTimes(crossing);
+    expect(cells[0].plus).toBe(0);
+    expect(cells[3].plus).toBe(1);
   });
 });
 
@@ -133,7 +165,7 @@ describe('the Economy sheet figures', () => {
 
   it('what we know still shows with unknown prices: litres, CO₂, grid MWh, electricity, the investment excluding the battery', () => {
     const rows = knownFigures(unknown);
-    expect(rows.map((r) => r.label)).toEqual(['Diesel saved a year', 'CO₂ saved a year', 'Electricity from the grid', 'Electricity cost', 'Investment excluding the battery']);
+    expect(rows.map((r) => r.label)).toEqual(['Diesel saved a year', 'CO₂ saved a year', 'Electricity from the grid', 'Electricity cost', 'Investment excluding the battery, before contingency and grant']);
     for (const r of rows) expect(r.value, r.label).not.toMatch(/NaN|null|∞|Unknown/);
     expect(rows[0].value).toBe(`${num(Math.round(unknown.dieselAvoided_L / 1000) * 1000)} l`);
     expect(rows[0].value).toMatch(/^16[0-9],000 l$/);

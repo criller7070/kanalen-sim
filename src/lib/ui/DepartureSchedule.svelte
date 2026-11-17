@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import { formatClock, type ScheduleRow } from '$lib/model/schedule';
-  import { chargeCell, num } from '$lib/app/format';
+  import { chargeCell, dayStarts, num, scheduleTimes } from '$lib/app/format';
   import { currentRow } from './ship/scene';
 
   interface Props {
@@ -17,6 +17,7 @@
   let { rows, now, onpick }: Props = $props();
 
   const cur = $derived(currentRow(rows, now));
+  const starts = $derived(dayStarts(rows));
   const late = (r: ScheduleRow) => r.late_min >= 0.5;
   /** The rest of spec §6.3's charging figures, on hover: effective power, minutes and % added. */
   const detail = (r: ScheduleRow) =>
@@ -59,14 +60,18 @@
     </thead>
     <tbody>
       {#each rows as r, i (r.n)}
+        {@const times = scheduleTimes(r)}
+        {#if starts[i] !== null}
+          <tr class="day lbl"><td colspan="8">{starts[i] === 1 ? 'Next day' : `Day +${starts[i]}`}</td></tr>
+        {/if}
         <tr class:rush={r.rush} class:now={i === cur} class:late={late(r)}>
           <td class="t strong">
             <button type="button" class="jump" onclick={() => onpick(r.arriveThyboron)} aria-label="Show round trip {r.n}, back at Thyborøn {formatClock(r.arriveThyboron)}"
-            ></button>{formatClock(r.departThyboron)}
+            ></button>{times[0].text}{#if times[0].plus}<sup>+{times[0].plus}</sup>{/if}
           </td>
-          <td class="t">{formatClock(r.arriveAgger)}</td>
-          <td class="t">{formatClock(r.departAgger)}</td>
-          <td class="t">{formatClock(r.arriveThyboron)}</td>
+          {#each times.slice(1) as c, k (k)}
+            <td class="t">{c.text}{#if c.plus}<sup>+{c.plus}</sup>{/if}</td>
+          {/each}
           <td class="tag lbl">{i === cur ? 'Now' : r.rush ? 'Rush' : ''}</td>
           <td class="bar-c">
             <span class="bar" class:diesel={!r.onBattery}><i style:width="{Math.max(0, Math.min(100, r.socReturn_pct))}%"></i><b></b></span>
@@ -132,11 +137,11 @@
   }
 
   .c-t1 {
-    width: 3.625rem;
+    width: 3.875rem;
   }
 
   .c-t {
-    width: 3rem;
+    width: 3.25rem;
   }
 
   .c-tag {
@@ -158,6 +163,26 @@
 
   .strong {
     font-weight: 600;
+  }
+
+  /* A day change is marked once as a row, and per cell only where a round trip itself crosses midnight. */
+  sup {
+    margin-left: 0.0625rem;
+    font-size: 0.5rem;
+    font-weight: 600;
+    vertical-align: 0.25rem;
+    line-height: 0;
+  }
+
+  tr.day td {
+    height: 0.75rem;
+    padding-left: 0.25rem;
+    font-size: 0.625rem;
+    letter-spacing: 0.06em;
+    color: var(--ink-2);
+    background: var(--paper-2);
+    border-bottom: 1.5px solid var(--ink);
+    border-top: 1.5px solid var(--ink);
   }
 
   tr.late .t {

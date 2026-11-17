@@ -57,6 +57,14 @@ describe('compare: Today against your scenario', () => {
     ]);
   });
 
+  it("a note under the yearly diesel row only when a speed is not today's 10.5 kn", () => {
+    const yearly = (a: Params, b: Params) => row(differences(sum(a), sum(b)), 'Diesel per year (from the measured 168,000 l)');
+    expect(yearly(today, DEFAULTS).note).toBeUndefined();
+    expect(yearly(today, { ...DEFAULTS, cruiseSpeed_kn: 9 }).note).toBe("measured at today's 10.5 kn timetable");
+    expect(yearly({ ...today, cruiseSpeed_kn: 8 }, DEFAULTS).note).toBe("measured at today's 10.5 kn timetable");
+    expect(differences(sum(DEFAULTS), { ...sum(DEFAULTS), speed_kn: 9 }).filter((r) => r.note)).toHaveLength(1);
+  });
+
   it('weight and draught: Today adds nothing, 96 modules add 3.1 t and 0.6 cm', () => {
     expect(row(rows, 'Added weight')).toMatchObject({ a: '0.0 t', b: '3.1 t', delta: '+3.1 t' });
     expect(row(rows, 'Draught')).toMatchObject({ a: '2.200 m', b: '2.206 m', delta: '+0.6 cm' });

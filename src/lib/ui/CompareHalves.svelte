@@ -68,6 +68,7 @@
             <span class="name" role="cell">{d.label}</span>
             <span class="ab" role="cell">{d.a} → {d.b}</span>
             <b role="cell">{d.delta}</b>
+            {#if d.note}<span class="note">{d.note}</span>{/if}
           </div>
         {/each}
       </div>
@@ -95,7 +96,8 @@
           {live}
           p={h.p}
           w={h.w}
-          scene={sceneAt(live, stopSpan(h.day, clock.t))}
+          hasTower={h.p.daytimeCharging}
+          scene={sceneAt(live, stopSpan(h.day, clock.t), h.p.daytimeCharging)}
           charge_kW={charging(h.p).power_kW}
           stopMinutes={stopMinutes(h.rows, clock.t)}
         />
@@ -268,6 +270,14 @@
 
   .ab {
     font-size: 0.75rem;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  .note {
+    margin-top: 0.125rem;
+    font-size: 0.625rem;
+    line-height: 1.2;
     color: var(--ink-2);
     white-space: nowrap;
   }

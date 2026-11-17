@@ -64,3 +64,21 @@ export function armTip(arm: number): { x: number; y: number } {
   const k = 0.45 + 0.55 * Math.min(1, Math.max(0, arm));
   return { x: ARM_PIVOT.x + ARM_REACH.x * k, y: ARM_PIVOT.y + ARM_REACH.y * k };
 }
+
+/** Today's shore cable: it leaves the quay's grid box and ends at a socket on the ship's bow deck. */
+export const CABLE_FROM = { x: -68, y: 130 } as const;
+export const CABLE_SOCKET = { x: 88, y: 134 } as const;
+/** Where the cable's free end lies on the quay when unplugged. */
+const CABLE_REST = { x: -30, y: 139 } as const;
+
+/** The cable's free end: resting on the quay (0) to plugged into the ship's socket (1). */
+export function cableEnd(plug: number): { x: number; y: number } {
+  const k = Math.min(1, Math.max(0, plug));
+  return { x: CABLE_REST.x + (CABLE_SOCKET.x - CABLE_REST.x) * k, y: CABLE_REST.y + (CABLE_SOCKET.y - CABLE_REST.y) * k };
+}
+
+/** The cable as an SVG path from the grid box to its free end, sagging onto the quay between. */
+export function cablePath(plug: number): string {
+  const e = cableEnd(plug);
+  return `M${CABLE_FROM.x} ${CABLE_FROM.y} Q${(CABLE_FROM.x + e.x) / 2} 152 ${e.x} ${e.y}`;
+}

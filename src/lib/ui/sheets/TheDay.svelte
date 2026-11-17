@@ -41,7 +41,7 @@
   // Everything that moves reads the model's timeline at the clock's minute, so the picture never lies (rule 4).
   const win = $derived(dayWindow(app.dayB));
   const live = $derived(stateAt(app.dayB, clock.t));
-  const scene = $derived(sceneAt(live, stopSpan(app.dayB, clock.t)));
+  const scene = $derived(sceneAt(live, stopSpan(app.dayB, clock.t), b.daytimeCharging));
   const minutes = $derived(stopMinutes(app.rowsB, clock.t));
   const moment = $derived(momentParts(live, b.plugTime_min));
 
@@ -79,6 +79,7 @@
         p={b}
         w={app.weightB}
         {scene}
+        hasTower={b.daytimeCharging}
         charge_kW={charging(b).power_kW}
         stopMinutes={minutes}
         warnings={app.warningsB}

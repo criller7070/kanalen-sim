@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, withModules } from '../../model/defaults';
+import { applyScenario, DEFAULTS, withModules } from '../../model/defaults';
 import { simulateDay, stateAt } from '../../model/day';
 import { scheduleRows } from '../../model/schedule';
 import { currentRow, sceneAt, stopMinutes, stopSpan } from './scene';
@@ -85,6 +85,38 @@ describe('the scene at a moment', () => {
     const seg = day.segments.find((x) => x.kind === 'sail' && x.diesel_kW > 0)!;
     expect(seg).toBeDefined();
     expect(sceneAt(stateAt(day, (seg.t0 + seg.t1) / 2))).toMatchObject({ flow: 'diesel', exhaust: true });
+  });
+});
+
+describe("Today's ferry: no tower, a shore cable overnight", () => {
+  const today = applyScenario(DEFAULTS, 'today');
+  const day = simulateDay(today);
+
+  it('while the night charge runs (20:00) the arm stays home and the charge flow uses the cable', () => {
+    const live = stateAt(day, 20 * 60);
+    expect(live.kind).toBe('night');
+    expect(live.shore_kW).toBeGreaterThan(0);
+    expect(sceneAt(live, null, today.daytimeCharging)).toMatchObject({ arm: 0, flow: 'charge', via: 'cable', plug: 1 });
+  });
+
+  it('at 22:00 the battery is full: no arm, the cable is still plugged in, nothing flows', () => {
+    const live = stateAt(day, 22 * 60);
+    expect(live.kind).toBe('rest');
+    expect(sceneAt(live, null, today.daytimeCharging)).toMatchObject({ arm: 0, flow: 'none', via: 'cable', plug: 1 });
+  });
+
+  it('B with its tower is unchanged: the arm reaches the ship and the flow uses the arm', () => {
+    const b = simulateDay(DEFAULTS);
+    expect(sceneAt(stateAt(b, 525), null, DEFAULTS.daytimeCharging)).toMatchObject({ arm: 1, flow: 'charge', via: 'tower' });
+    expect(sceneAt(stateAt(b, 525))).toMatchObject({ arm: 1, via: 'tower' });
+  });
+
+  it('while the cable is being plugged in, the cable end moves but the arm stays home', () => {
+    const plugIn = day.segments.find((x) => x.kind === 'plug' && x.plug === 'in' && x.t0 > 1000)!;
+    const s = sceneAt(stateAt(day, (plugIn.t0 + plugIn.t1) / 2), null, false);
+    expect(s.arm).toBe(0);
+    expect(s.plug).toBeGreaterThan(0);
+    expect(s.plug).toBeLessThan(1);
   });
 });
 

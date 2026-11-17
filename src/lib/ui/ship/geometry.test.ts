@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armTip, barShare, DECK, filled, frameX, moduleSlots, roomStacks, UNITS_PER_METRE, waterlineShift } from './geometry';
+import { armTip, barShare, CABLE_FROM, CABLE_SOCKET, cableEnd, cablePath, DECK, filled, frameX, moduleSlots, roomStacks, UNITS_PER_METRE, waterlineShift } from './geometry';
 
 describe('ship profile geometry', () => {
   it('frames run from x = 92 (frame 0) at 11.33 units a frame', () => {
@@ -71,5 +71,17 @@ describe('waterline and bars', () => {
     expect(barShare(6.05, 6)).toBe(1);
     expect(barShare(-1, 6)).toBe(0);
     expect(barShare(1, 0)).toBe(0);
+  });
+});
+
+describe("Today's shore cable", () => {
+  it('lies on the quay unplugged and ends at the ship socket plugged in', () => {
+    expect(cableEnd(0).x).toBeLessThan(CABLE_SOCKET.x);
+    expect(cableEnd(1)).toEqual({ x: CABLE_SOCKET.x, y: CABLE_SOCKET.y });
+    expect(cableEnd(7)).toEqual(cableEnd(1));
+  });
+
+  it('the path starts at the grid box and ends at the free end', () => {
+    expect(cablePath(1)).toMatch(new RegExp(`^M${CABLE_FROM.x} ${CABLE_FROM.y} Q.* ${CABLE_SOCKET.x} ${CABLE_SOCKET.y}$`));
   });
 });
