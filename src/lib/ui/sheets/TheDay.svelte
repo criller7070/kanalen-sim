@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { app } from '$lib/app/state.svelte';
   import { clock, dayWindow } from '$lib/app/clock.svelte';
+  import { panelFromSearch } from '$lib/app/url';
   import { lowestLine, momentParts, num } from '$lib/app/format';
   import { NM_M, UI_DAY_TYPES, WEATHER, type WeatherId } from '$lib/model/defaults';
   import Sheet from '../Sheet.svelte';
@@ -17,8 +19,11 @@
   import KeyPlan from '../KeyPlan.svelte';
   import CompareHalves from '../CompareHalves.svelte';
 
-  /** The bottom band's middle panel. */
+  /** The bottom band's middle panel; `?panel=schedule` opens the schedule (for screenshots), read once. */
   let panel = $state<'chart' | 'schedule'>('chart');
+  onMount(() => {
+    panel = panelFromSearch(location.search);
+  });
 
   /** Short forms of the sources in `WEATHER`, to fit the notes strip. */
   const WEATHER_NOTE: Record<WeatherId, string> = {

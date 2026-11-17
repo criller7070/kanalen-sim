@@ -140,3 +140,8 @@ export function urlFromScenarios(a: Params, b: Params, compare: boolean): UrlSta
   if (!sameA(ua, aOf(TODAY_PARAMS))) s.a = ua;
   return s;
 }
+
+/** The bottom band's middle panel an address asks for: `?panel=schedule`, otherwise the battery chart. Read once, never written back. */
+export function panelFromSearch(search: string): 'chart' | 'schedule' {
+  return new URLSearchParams(search).get('panel') === 'schedule' ? 'schedule' : 'chart';
+}

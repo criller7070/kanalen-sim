@@ -119,10 +119,13 @@
   .right {
     min-width: 0;
     min-height: 0;
-    padding: 0.75rem 1.125rem 0.5rem;
+    padding: 1rem 1.375rem 1rem;
   }
 
+  /* Both columns fill the sheet: the rules share the left column's height, the right column's three blocks share the right's. */
   .rules {
+    display: flex;
+    flex-direction: column;
     padding-left: 1.625rem;
   }
 
@@ -130,13 +133,12 @@
     border-left: 1px solid var(--ink);
     padding-right: 1.625rem;
     display: grid;
-    grid-template-rows: auto auto auto;
-    align-content: start;
-    gap: 0.875rem;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
   }
 
   .right > section {
-    padding-bottom: 0.75rem;
+    padding-bottom: 1.25rem;
     border-bottom: 1px solid var(--hair);
   }
 
@@ -146,33 +148,40 @@
 
   h2 {
     margin: 0;
-    font-size: 1rem;
+    font-size: 1.125rem;
     letter-spacing: 0.08em;
     color: var(--ink);
   }
 
   h3 {
     margin: 0;
-    font-size: 1rem;
+    font-size: 1.1875rem;
     font-weight: 600;
     color: var(--ink);
   }
 
   .lead {
-    margin: 0.25rem 0 0.5rem;
-    font-size: 0.8125rem;
-    line-height: 1.35;
+    margin: 0.375rem 0 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
     color: var(--ink-2);
   }
 
   .checks {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .checks li {
-    padding: 0.625rem 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0.75rem 0;
     border-top: 1px solid var(--hair);
   }
 
@@ -188,14 +197,14 @@
   }
 
   .checks p {
-    margin: 0.25rem 0 0;
-    font-size: 0.875rem;
-    line-height: 1.35;
+    margin: 0.375rem 0 0;
+    font-size: 1rem;
+    line-height: 1.4;
     color: var(--ink);
   }
 
   .checks .src {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     color: var(--ink-2);
   }
 
@@ -203,7 +212,7 @@
     flex: none;
     padding: 0.0625rem 0.5rem;
     border: 1px solid var(--ink);
-    font: 600 0.6875rem/1.5 var(--label);
+    font: 600 0.75rem/1.5 var(--label);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink);
@@ -216,8 +225,8 @@
   }
 
   .big {
-    margin: 0.375rem 0 0.375rem;
-    font-size: 1.375rem;
+    margin: 0.5rem 0 0.625rem;
+    font-size: 1.75rem;
     font-weight: 600;
     line-height: 1.2;
     color: var(--ink);
@@ -236,9 +245,9 @@
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.1875rem 0;
+    padding: 0.3125rem 0;
     border-bottom: 1px solid var(--hair-2);
-    font-size: 0.875rem;
+    font-size: 1rem;
   }
 
   dt {
@@ -253,17 +262,17 @@
   }
 
   .small {
-    margin: 0.375rem 0 0;
-    font-size: 0.8125rem;
-    line-height: 1.35;
+    margin: 0.5rem 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.4;
     color: var(--ink-2);
   }
 
   .notes-list {
-    margin: 0.375rem 0 0;
+    margin: 0.5rem 0 0;
     padding: 0 0 0 1rem;
-    font-size: 0.8125rem;
-    line-height: 1.4;
+    font-size: 0.9375rem;
+    line-height: 1.45;
     color: var(--ink-2);
   }
 
@@ -271,7 +280,7 @@
     margin: 0 1.625rem 0.75rem;
     padding: 0.5rem 0.875rem;
     border: 1.5px solid var(--ink);
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     color: var(--ink);
   }
 

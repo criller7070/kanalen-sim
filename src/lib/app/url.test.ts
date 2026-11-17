@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyScenario, DEFAULTS } from '../model/defaults';
-import { decodeState, encodeState, scenariosFromUrl, urlFromScenarios } from './url';
+import { decodeState, encodeState, panelFromSearch, scenariosFromUrl, urlFromScenarios } from './url';
 
 describe('URL state', () => {
   it('round-trips the defaults to an empty query', () => expect(encodeState(decodeState(''))).toBe(''));
@@ -56,5 +56,15 @@ describe('URL state ⇄ scenarios', () => {
     const s = urlFromScenarios(DEFAULTS, DEFAULTS, true);
     expect(s.a).toEqual({ moduleType: 'corvus-dolphin-power', modules: 96, charger_kW: 1000, speed_kn: 10.5, daytimeCharging: true });
     expect(scenariosFromUrl(s).a).toEqual(DEFAULTS);
+  });
+});
+
+describe('?panel= (for screenshots)', () => {
+  it('?panel=schedule opens the departure schedule; anything else, or nothing, is the battery chart', () => {
+    expect(panelFromSearch('?panel=schedule')).toBe('schedule');
+    expect(panelFromSearch('?sheet=day&panel=schedule&t=540')).toBe('schedule');
+    expect(panelFromSearch('?panel=chart')).toBe('chart');
+    expect(panelFromSearch('?panel=nonsense')).toBe('chart');
+    expect(panelFromSearch('')).toBe('chart');
   });
 });
