@@ -40,6 +40,17 @@ export function cumulative_m(line: [number, number][]): number[] {
 
 const CUM = cumulative_m(ROUTE);
 
+/**
+ * The ROUTE point where the ferry leaves Thyborøn harbour: the route's first leg runs east along the harbour basin
+ * (points 0–5, about 0.8 km) and turns north-east into open water at point 5 (8.23699, 56.68544).
+ */
+export const HARBOUR_EXIT_POINT = 5;
+
+/** Distance along the route, in metres, at which it leaves Thyborøn harbour (the turn at `HARBOUR_EXIT_POINT`). */
+export function harbourExit_m(): number {
+  return CUM[HARBOUR_EXIT_POINT];
+}
+
 /** Length of the route in metres (about 2.9 km). */
 export function routeLength_m(): number {
   return CUM[CUM.length - 1];

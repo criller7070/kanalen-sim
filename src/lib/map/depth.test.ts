@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { allUnknown, BERTH_ZONE_M, berthZones, depthFromElevation, inBerthZone, openWater, sampleDepths } from './depth';
-import { ROUTE, routeLength_m } from './route';
+import { allUnknown, BERTH_LABEL, BERTH_ZONE_M, berthZones, depthFromElevation, HARBOUR_LABEL, inBerthZone, openWater, sampleDepths } from './depth';
+import { distance_m, HARBOUR_EXIT_POINT, harbourExit_m, ROUTE, routeLength_m } from './route';
 
 describe('sampling the seabed along the route', () => {
   it('returns n samples whose distance grows to the route length', () => {
@@ -32,35 +32,56 @@ describe('sampling the seabed along the route', () => {
   });
 });
 
-describe('the berth and approach zones', () => {
-  it('are the first and last 300 m of the route, measured along it', () => {
+describe('where the route leaves Thyborøn harbour', () => {
+  it('is the turn at ROUTE point 5, worked out from the route geometry', () => {
+    expect(HARBOUR_EXIT_POINT).toBe(5);
+    expect(ROUTE[HARBOUR_EXIT_POINT]).toEqual([8.23699, 56.68544]);
+    let d = 0;
+    for (let i = 1; i <= HARBOUR_EXIT_POINT; i++) d += distance_m(ROUTE[i - 1], ROUTE[i]);
+    expect(harbourExit_m()).toBeCloseTo(d, 6);
+    // About 835 m along the harbour basin and its channel.
+    expect(harbourExit_m()).toBeGreaterThan(800);
+    expect(harbourExit_m()).toBeLessThan(870);
+  });
+});
+
+describe('the greyed-out zones', () => {
+  it('are Thyborøn harbour up to the harbour exit and the last 300 m at Agger, each with its label', () => {
     expect(BERTH_ZONE_M).toBe(300);
-    expect(berthZones(2963)).toEqual([
-      { from_m: 0, to_m: 300 },
-      { from_m: 2663, to_m: 2963 }
+    expect(berthZones(2963, 550)).toEqual([
+      { from_m: 0, to_m: 550, label: 'Harbour and berth – chart data too coarse here' },
+      { from_m: 2663, to_m: 2963, label: 'Berth and approach – chart data too coarse here' }
     ]);
+    expect(HARBOUR_LABEL).toBe('Harbour and berth – chart data too coarse here');
+    expect(BERTH_LABEL).toBe('Berth and approach – chart data too coarse here');
   });
 
-  it('on a route shorter than two zones, share the route and never overlap', () => {
-    expect(berthZones(400)).toEqual([
-      { from_m: 0, to_m: 200 },
-      { from_m: 200, to_m: 400 }
-    ]);
+  it('by default the harbour zone ends where the real route leaves the harbour', () => {
+    const [harbour, agger] = berthZones(routeLength_m());
+    expect(harbour.to_m).toBe(harbourExit_m());
+    expect(agger.to_m).toBeCloseTo(routeLength_m(), 6);
+    expect(agger.from_m).toBeCloseTo(routeLength_m() - 300, 6);
   });
 
-  it('inBerthZone is true up to and including 300 m from either end, false in open water', () => {
-    expect(inBerthZone(0, 2963)).toBe(true);
-    expect(inBerthZone(300, 2963)).toBe(true);
-    expect(inBerthZone(301, 2963)).toBe(false);
-    expect(inBerthZone(2662, 2963)).toBe(false);
-    expect(inBerthZone(2663, 2963)).toBe(true);
-    expect(inBerthZone(2963, 2963)).toBe(true);
+  it('on a route too short for both, share the route and never overlap', () => {
+    const [a, b] = berthZones(400, 550);
+    expect(a).toMatchObject({ from_m: 0, to_m: 200 });
+    expect(b).toMatchObject({ from_m: 200, to_m: 400 });
   });
 
-  it('openWater drops the berth samples, so a shallow berth reading is not information', () => {
-    const samples = [0.5, 1.2, 3, 2.6, 3.1, 1.0].map((depth_m, i) => ({ dist_m: i * 200, depth_m }));
-    const open = openWater(samples, 1000);
-    expect(open.map((s) => s.dist_m)).toEqual([400, 600]);
+  it('inBerthZone is true inside either zone (edges included), false in open water', () => {
+    expect(inBerthZone(0, 2963, 550)).toBe(true);
+    expect(inBerthZone(550, 2963, 550)).toBe(true);
+    expect(inBerthZone(551, 2963, 550)).toBe(false);
+    expect(inBerthZone(2662, 2963, 550)).toBe(false);
+    expect(inBerthZone(2663, 2963, 550)).toBe(true);
+    expect(inBerthZone(2963, 2963, 550)).toBe(true);
+  });
+
+  it('openWater drops the samples in the zones, so a shallow harbour reading is not information', () => {
+    const samples = [0.5, 1.0, 1.2, 3, 2.6, 3.1, 1.0].map((depth_m, i) => ({ dist_m: i * 200, depth_m }));
+    const open = openWater(samples, 1200, 500);
+    expect(open.map((s) => s.dist_m)).toEqual([600, 800]);
     expect(open.map((s) => s.depth_m)).toEqual([3, 2.6]);
   });
 });

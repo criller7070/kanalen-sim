@@ -2,7 +2,7 @@
  * The seabed along the route (spec §8): sampled from the sea chart's elevation data, against Kanalen's draught.
  * Approximate chart depth, not corrected for water level. A depth that can't be read stays null; never invent one.
  */
-import { cumulative_m } from './route';
+import { cumulative_m, harbourExit_m } from './route';
 
 export type DepthSample = { dist_m: number; depth_m: number | null };
 
@@ -32,29 +32,40 @@ export function sampleDepths(route: [number, number][], n: number, query: (lngLa
 }
 
 /**
- * How far from each berth, along the route, the chart's seabed data is too coarse to read: it shows 0.5–1.5 m at the
- * Thyborøn berth, where Kanalen lies every day at 2.2 m draught. The profile greys these stretches out and no
- * depth inside them counts (the user decided this on 2026-11-17; there is no under-keel margin rule).
+ * How far from Agger's berth, along the route, the chart's seabed data is too coarse to read. The profile greys this
+ * stretch out and no depth inside it counts (the user decided this on 2026-11-17; there is no under-keel margin rule).
  */
 export const BERTH_ZONE_M = 300;
 
-/** The berth and approach stretches at both ends of a route of this length. They never overlap on a short route. */
-export function berthZones(length_m: number): { from_m: number; to_m: number }[] {
-  const zone = Math.min(BERTH_ZONE_M, length_m / 2);
+/**
+ * The Thyborøn end is greyed out up to where the route leaves the harbour (`route.ts` › `harbourExit_m`, the turn
+ * at ROUTE point 5), not for a fixed distance: the route's first leg runs along the dredged harbour basin, where the
+ * chart reads 0.5–1.5 m although Kanalen lies there every day at 2.2 m draught.
+ */
+export const HARBOUR_LABEL = 'Harbour and berth – chart data too coarse here';
+/** The label of the Agger end's zone. */
+export const BERTH_LABEL = 'Berth and approach – chart data too coarse here';
+
+export type BerthZone = { from_m: number; to_m: number; label: string };
+
+/** The two greyed-out stretches: Thyborøn harbour (up to `harbour_m`) and the last `BERTH_ZONE_M` at Agger. They never overlap. */
+export function berthZones(length_m: number, harbour_m: number = harbourExit_m()): BerthZone[] {
+  const harbour = Math.min(harbour_m, length_m / 2);
+  const agger = Math.min(BERTH_ZONE_M, length_m - harbour);
   return [
-    { from_m: 0, to_m: zone },
-    { from_m: length_m - zone, to_m: length_m }
+    { from_m: 0, to_m: harbour, label: HARBOUR_LABEL },
+    { from_m: length_m - agger, to_m: length_m, label: BERTH_LABEL }
   ];
 }
 
-/** True when this distance along the route lies in a berth and approach zone. */
-export function inBerthZone(dist_m: number, length_m: number): boolean {
-  return dist_m <= BERTH_ZONE_M || dist_m >= length_m - BERTH_ZONE_M;
+/** True when this distance along the route lies in a greyed-out zone. */
+export function inBerthZone(dist_m: number, length_m: number, harbour_m: number = harbourExit_m()): boolean {
+  return berthZones(length_m, harbour_m).some((z) => dist_m >= z.from_m && dist_m <= z.to_m);
 }
 
-/** The samples outside the berth zones: the only ones whose depth is information. */
-export function openWater(samples: DepthSample[], length_m: number): DepthSample[] {
-  return samples.filter((s) => !inBerthZone(s.dist_m, length_m));
+/** The samples outside the greyed-out zones: the only ones whose depth is information. */
+export function openWater(samples: DepthSample[], length_m: number, harbour_m: number = harbourExit_m()): DepthSample[] {
+  return samples.filter((s) => !inBerthZone(s.dist_m, length_m, harbour_m));
 }
 
 /** True when no sample has a depth: the profile shows its "unavailable" state. */

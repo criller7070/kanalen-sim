@@ -1,8 +1,8 @@
 <!--
   The seabed along the route against Kanalen's draught (spec §8), on the shared LineChart: the chart's seabed, the
-  draught and the 2.40 m limit, and the ferry where the clock says it is. The first and last BERTH_ZONE_M are greyed
-  out: the chart's data is too coarse at the berths to be information. Depths come from the sea chart only; when they
-  can't be read, it says so.
+  draught and the 2.40 m limit, and the ferry where the clock says it is. Thyborøn harbour (up to where the route
+  leaves it) and the last BERTH_ZONE_M at Agger are greyed out: the chart's data is too coarse there to be
+  information. Depths come from the sea chart only; when they can't be read, it says so.
 -->
 <script lang="ts">
   import { num } from '$lib/app/format';
@@ -21,8 +21,6 @@
   }
 
   let { samples, draught_m, maxDraught_m, position, length_m }: Props = $props();
-
-  const BERTH_LABEL = 'Berth and approach – chart data too coarse here';
 
   const known = $derived(samples && !allUnknown(samples) ? samples : null);
   const open = $derived(known ? openWater(known, length_m) : []);
@@ -60,7 +58,7 @@
   });
 
   const bands: Band[] = $derived(
-    berthZones(length_m).map((z) => ({ from: z.from_m, to: z.to_m, label: BERTH_LABEL, fill: 'rgb(150 156 150 / 0.28)', labelAt: 'bottom', labelFill: 'var(--ink-2)', wrap: true, over: true }))
+    berthZones(length_m).map((z) => ({ from: z.from_m, to: z.to_m, label: z.label, fill: 'rgb(150 156 150 / 0.28)', labelAt: 'bottom', labelFill: 'var(--ink-2)', wrap: true, over: true }))
   );
 
   /** The draught and limit labels sit over the deepest water, where nothing else is drawn near the 2.2–2.4 m lines. */
@@ -69,7 +67,7 @@
   function depthAt(d: number): string {
     if (!known) return '';
     const s = known.reduce((a, b) => (Math.abs(b.dist_m - d) < Math.abs(a.dist_m - d) ? b : a));
-    if (inBerthZone(s.dist_m, length_m)) return `${km(d)} · berth and approach, chart data too coarse here`;
+    if (inBerthZone(s.dist_m, length_m)) return `${km(d)} · harbour, berth and approach: chart data too coarse here`;
     return s.depth_m === null ? `${km(d)} · depth not readable here` : `${km(d)} · ${num(s.depth_m, 1)} m chart depth`;
   }
 </script>
