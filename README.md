@@ -6,7 +6,7 @@ the ferry, and what that costs in weight, charging time, diesel and money. It is
 general-arrangement drawing and runs entirely in the browser, so the site is a static page, hosted on Vercel.
 Built by DTU Innovation Pilot group 15 for Lemvig Kommune. The figures are estimates, not official numbers.
 
-**Live:** <https://kanalen-sim.vercel.app>. Vercel publishes every push to `main` there; see [docs/deployment.md](docs/deployment.md).
+**Live:** <https://kanalen-sim.vercel.app>, built from the `production` branch. Work goes to `main`, which Vercel builds as a preview; `git push origin main:production` puts it live. See [docs/deployment.md](docs/deployment.md).
 
 ## How to present
 
@@ -49,7 +49,7 @@ Open <http://localhost:5173>. The maps need an internet connection; the rest wor
 ```bash
 npm test           # model, store and chart logic tests (Vitest)
 npm run check      # svelte-check and TypeScript
-npm run build      # static site into build/ (Vercel publishes it from main)
+npm run build      # static site into build/ (Vercel publishes it from the production branch)
 npm run preview    # serve the build
 node scripts/screenshot.mjs <waitMs> <w> <h> <url> <out.png> [<url> <out.png> …]   # real-time screenshots
 ```
