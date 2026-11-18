@@ -56,7 +56,9 @@ export const V2: Params = {
   dcdc_eurPerKW: 105,
   shipIntegration_mkr: 5.0,
   receiver_mkr: 0.5,
-  shoreCharger_mkr: 5.0,
+  /** v2 had one line, 5.0 M kr, for the ZPP800 tower and the 1 MW charger together. */
+  connectorTower_mkr: 5.0,
+  powerCabinet_mkr: 0,
   gridConnection_krPerMVA: 1_310_000,
   gridConnection_MVA: 1.05,
   transformer_mkr: 0.6,

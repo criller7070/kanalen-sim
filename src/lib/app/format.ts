@@ -226,7 +226,8 @@ const mkr = (v: number) => `${num(v, 1)} mio. kr`;
 /** One price the business case needs: its label, the Params behind it (the first names who to ask), and how to print it. */
 const PRICE_INPUTS: { label: string; keys: (keyof Params)[]; show: (v: number[]) => string }[] = [
   { label: 'Battery price', keys: ['batteryPrice_eurPerKWh'], show: ([v]) => `€${num(v, decimals(v))} per kWh` },
-  { label: 'Connector tower and charger', keys: ['shoreCharger_mkr'], show: ([v]) => mkr(v) },
+  { label: 'Connector tower (ZPP800)', keys: ['connectorTower_mkr'], show: ([v]) => mkr(v) },
+  { label: 'Power cabinet behind it', keys: ['powerCabinet_mkr'], show: ([v]) => mkr(v) },
   { label: 'Onboard receiver', keys: ['receiver_mkr'], show: ([v]) => mkr(v) },
   { label: 'DC/DC converter', keys: ['dcdc_eurPerKW', 'dcdc_kW'], show: ([v, kW]) => `€${num(v, decimals(v))} per kW × ${num(kW)} kW` },
   { label: 'Ship integration, yard and class', keys: ['shipIntegration_mkr'], show: ([v]) => mkr(v) },
@@ -244,14 +245,14 @@ const PRICE_INPUTS: { label: string; keys: (keyof Params)[]; show: (v: number[])
 ];
 
 /**
- * Every price the business case needs: its value once `defaults.ts` holds a sourced number, otherwise
- * "Unknown – ask …" with who can supply it.
+ * Every price the business case needs: its value and where it comes from once `defaults.ts` holds a number, otherwise
+ * "Unknown – ask …" with who can supply it. Both are read from the assumptions list, so they are written once.
  */
 export function priceInputs(p: Params): Figure[] {
   return PRICE_INPUTS.map(({ label, keys, show }) => {
     const values = keys.map((k) => p[k] as number | null);
     return values.every((v) => v !== null)
-      ? { label, value: show(values as number[]), known: true }
+      ? { label, value: show(values as number[]), known: true, basis: ASSUMPTIONS.find((a) => a.key === keys[0])?.source }
       : { label, value: `Unknown – ask ${askFor(keys[0])}`, known: false };
   });
 }

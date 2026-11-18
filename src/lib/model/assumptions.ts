@@ -3,7 +3,7 @@
  * and how sure we are. Values are read from `defaults.ts`, so the list cannot drift from the model; only the
  * wording of the source lives here.
  */
-import { BASELINE_LOG, DEFAULTS, MODULES, NM_M, NOE_2026, SHIP, TIMETABLE, WEATHER, ZPP800, TODAY } from './defaults';
+import { BASELINE_LOG, DEFAULTS, MODULES, NM_M, NOE_2026, SHIP, TIMETABLE, WEATHER, ZPP500MCS, ZPP800, ZPP800_PRICE_VS_ZPP500MCS, TODAY } from './defaults';
 
 /** The sections of the sheet, in order. */
 export const GROUPS = ['Sailing', 'Battery', 'Charging', "Timetable and today's fuel", 'Weight and draught', 'Economy, ex VAT', 'Emergency'] as const;
@@ -43,6 +43,8 @@ const NOE = 'NOE Net, the grid company at Thyborøn: price sheets from 1 Jan 202
 const ENS_STANDARD = 'Energistyrelsen: standard assumptions of 2 Mar 2026';
 const ENS_EL = "Energistyrelsen's electricity emission factor 2025–2035 (24 Sep 2025)";
 const ECONOMY = 'Economy, ex VAT';
+const ZINUS_QUOTE = "Zinus's price quote to the group";
+const TOWER_ESTIMATE = `Group estimate: ${ZPP800_PRICE_VS_ZPP500MCS} × Zinus's quote for the ZPP500MCS (${num(ZPP500MCS.quote_mkr, 1)} M kr); Zinus does not publish the ZPP800 price`;
 
 /**
  * A price the business case needs. While it is null in defaults.ts it reads "Unknown – no source yet" and says who can
@@ -126,8 +128,16 @@ export const ASSUMPTIONS: Assumption[] = [
     status: 'assumption',
     confirmWith: 'Shift Clean Energy'
   },
-  { group: 'Battery', key: 'socMin_pct', label: 'Lowest charge used', value: `${p.socMin_pct} % (below it the diesel generators take over)`, source: `${V2}: 10–90 % usable window`, status: 'source' },
-  { group: 'Battery', key: 'socMax_pct', label: 'Highest charge used', value: `${p.socMax_pct} %`, source: `${V2}: 10–90 % usable window`, status: 'source' },
+  {
+    group: 'Battery',
+    key: 'socMin_pct',
+    label: 'Lowest charge used',
+    value: `${p.socMin_pct} % (below it the diesel generators take over)`,
+    source: `${V2}: 10–90 % usable window`,
+    status: 'assumption',
+    confirmWith: 'Corvus'
+  },
+  { group: 'Battery', key: 'socMax_pct', label: 'Highest charge used', value: `${p.socMax_pct} %`, source: `${V2}: 10–90 % usable window`, status: 'assumption', confirmWith: 'Corvus' },
   price('Battery', 'batteryLife_years', 'Battery life before replacement', [p.batteryLife_years], ([v]) => `${v} years`, 'Corvus', 'No source yet'),
 
   // --- Charging ---
@@ -242,7 +252,16 @@ export const ASSUMPTIONS: Assumption[] = [
   { group: ECONOMY, key: 'eurToDkk', label: 'Exchange rate', value: `1 € = ${p.eurToDkk} kr`, source: "Danmarks Nationalbank: the krone's central rate", status: 'source' },
   price(ECONOMY, 'batteryPrice_eurPerKWh', 'Battery price', [p.batteryPrice_eurPerKWh], ([v]) => `€${v} per kWh`, 'Corvus', 'No quote yet'),
   price(ECONOMY, 'dieselPrice_krPerL', 'Diesel price the operator pays', [p.dieselPrice_krPerL], ([v]) => `${v} kr per litre`, 'the operator', 'Not yet obtained'),
-  price(ECONOMY, 'shoreCharger_mkr', 'Connector tower and shore charger', [p.shoreCharger_mkr], ([v]) => mkr(v), 'Zinus and Alpitronic', 'Not published by Zinus or Alpitronic'),
+  {
+    group: ECONOMY,
+    key: 'connectorTower_mkr',
+    label: 'Connector tower (Zinus ZPP800)',
+    value: p.connectorTower_mkr === null ? 'Unknown – no source yet' : `About ${mkr(p.connectorTower_mkr)}`,
+    source: TOWER_ESTIMATE,
+    status: p.connectorTower_mkr === null ? 'unknown' : 'assumption',
+    confirmWith: 'Zinus'
+  },
+  price(ECONOMY, 'powerCabinet_mkr', 'Power cabinet behind the tower (such as the Alpitronic HYC1000)', [p.powerCabinet_mkr], ([v]) => mkr(v), 'Alpitronic', 'Not published by Alpitronic'),
   price(ECONOMY, 'receiver_mkr', 'Onboard receiver for the connector', [p.receiver_mkr], ([v]) => mkr(v), 'Zinus', 'Not published by Zinus'),
   price(ECONOMY, 'dcdc_eurPerKW', 'Onboard DC/DC converter', [p.dcdc_eurPerKW, p.dcdc_kW], ([v, kW]) => `€${v} per kW × ${kW} kW`, 'the charger supplier', 'No source yet: neither the size nor the price'),
   price(ECONOMY, 'shipIntegration_mkr', 'Ship integration, yard and class', [p.shipIntegration_mkr], ([v]) => mkr(v), 'the yard', 'No source yet'),
@@ -315,7 +334,7 @@ export interface Supplier {
   /** What the product is for; the Zinus towers are connectors, the power comes from a cabinet. */
   role: string;
   facts: string[];
-  /** Printed price: never a number we invented. */
+  /** Printed price: a quote, a labelled group estimate, or "Unknown" – never an unlabelled guess. */
   price: string;
   source: string;
 }
@@ -331,15 +350,18 @@ export const SUPPLIERS: Supplier[] = [
       `Connects in ${ZPP800.connectMin_s}–${ZPP800.connectMax_s} s`,
       'Needs the SWC200 unit on board'
     ],
-    price: 'Not published',
-    source: 'Zinus ZPP800 product sheet'
+    price:
+      p.connectorTower_mkr === null
+        ? 'Not published'
+        : `About ${mkr(p.connectorTower_mkr)}: group estimate, ${ZPP800_PRICE_VS_ZPP500MCS} × the ZPP500MCS quote`,
+    source: `Zinus ZPP800 product sheet; price: ${TOWER_ESTIMATE}`
   },
   {
-    name: 'Zinus ZPP500MCS',
+    name: ZPP500MCS.name,
     role: 'Semi-automatic connector tower with two MCS plugs, does not supply the power',
-    facts: ['1500 V', '2 × 1500 A'],
-    price: "About 1.2 M kr (group's note)",
-    source: "The group's note"
+    facts: [`${ZPP500MCS.dcMax_V} V`, `${ZPP500MCS.plugs} × ${ZPP500MCS.plug_A} A`],
+    price: `${mkr(ZPP500MCS.quote_mkr)}: Zinus's quote to the group`,
+    source: ZINUS_QUOTE
   },
   {
     name: 'Alpitronic HYC1000',

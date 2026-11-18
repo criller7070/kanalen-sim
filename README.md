@@ -71,7 +71,8 @@ simulator shows "Unknown" until you fill it in with one:
 
 - every price in the economy: the battery, diesel and electricity prices, the equipment, the grid connection and
   charges (NOE decides the level; its prices per level are in `NOE_2026`), O&M, battery life, contingency, grant
-  and loan terms. The Economy sheet lists them, each with who can supply it;
+  and loan terms. The Economy sheet lists them, each with who can supply it. The ZPP800 tower is the one estimate:
+  6 × Zinus's quote for the ZPP500MCS, the group's call;
 - `fuelTank_L`: the volume of the fuel tank.
 
 Put the source in the comment next to the number, and in `assumptions.ts`.

@@ -15,6 +15,7 @@
  *   [corvus]   Corvus Energy datasheets
  *   [shift]    Shift Clean Energy (formerly PBES) corporate overview, read by the group
  *   [zinus]    Zinus ZPP800 product sheet
+ *   [zinus-quote] Zinus's price quote to the group for the ZPP500MCS
  *   [noe]      NOE Net A/S, the grid company at Thyborøn (noe.dk/prisblad): "Tilslutningsbidrag forbrug" and
  *              "Prisblad", both from 1 Jan 2026. (v2 had N1's prices; N1 is not the grid company here.)
  *   [ens]      Energistyrelsen: "Obligatoriske standardforudsætninger pr. 2. marts 2026" and
@@ -108,7 +109,8 @@ export interface Params {
   dcdc_eurPerKW: number | null;
   shipIntegration_mkr: number | null;
   receiver_mkr: number | null;
-  shoreCharger_mkr: number | null;
+  connectorTower_mkr: number | null;
+  powerCabinet_mkr: number | null;
   gridConnection_krPerMVA: number | null;
   gridConnection_MVA: number | null;
   transformer_mkr: number | null;
@@ -173,6 +175,21 @@ export const ZPP800 = {
   connectMin_s: 20,
   connectMax_s: 45
 } as const;
+
+/** [zinus-quote] Zinus ZPP500MCS semi-automatic connector tower (two MCS plugs). The price is Zinus's quote to the group. */
+export const ZPP500MCS = {
+  name: 'Zinus ZPP500MCS',
+  dcMax_V: 1500,
+  plugs: 2,
+  plug_A: 1500,
+  quote_mkr: 1.2
+} as const;
+
+/**
+ * ASSUMPTION, the group's estimate: the ZPP800 costs about this many times the ZPP500MCS quote. Zinus does not publish
+ * the ZPP800 price; confirm with Zinus.
+ */
+export const ZPP800_PRICE_VS_ZPP500MCS = 6;
 
 // ---------------------------------------------------------------------------
 // Weather: sets the propulsion power at the reference speed
@@ -486,8 +503,13 @@ const BASE: Params = {
   shipIntegration_mkr: null,
   /** UNKNOWN: the onboard receiver for the connector (Zinus does not publish it). */
   receiver_mkr: null,
-  /** UNKNOWN: the connector tower and the shore charger (Zinus and Alpitronic do not publish them). */
-  shoreCharger_mkr: null,
+  /**
+   * ASSUMPTION, the group's estimate: the ZPP800 connector tower at 6 × Zinus's quote for the ZPP500MCS (1.2 M kr) =
+   * 7.2 M kr. The tower only connects the ship; the power comes from a cabinet behind it.
+   */
+  connectorTower_mkr: ZPP500MCS.quote_mkr * ZPP800_PRICE_VS_ZPP500MCS,
+  /** UNKNOWN: the power cabinet behind the tower, such as the Alpitronic HYC1000 (Alpitronic does not publish it). */
+  powerCabinet_mkr: null,
   /** UNKNOWN: the grid connection. NOE's price depends on the level and size it decides (`NOE_2026`). */
   gridConnection_krPerMVA: null,
   gridConnection_MVA: null,

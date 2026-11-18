@@ -54,7 +54,7 @@ export function missingInputs(p: Params): Missing[] {
   const gap = (...xs: Maybe[]) => !isKnown(xs);
   const out: Missing[] = [];
   if (ship && gap(p.batteryPrice_eurPerKWh)) out.push('battery price');
-  if ((ship && gap(p.shipIntegration_mkr)) || (shore && gap(p.dcdc_kW, p.dcdc_eurPerKW, p.receiver_mkr, p.shoreCharger_mkr, p.transformer_mkr, p.cableLength_m, p.cable_krPerM)))
+  if ((ship && gap(p.shipIntegration_mkr)) || (shore && gap(p.dcdc_kW, p.dcdc_eurPerKW, p.receiver_mkr, p.connectorTower_mkr, p.powerCabinet_mkr, p.transformer_mkr, p.cableLength_m, p.cable_krPerM)))
     out.push('equipment prices');
   if (shore && gap(p.gridConnection_krPerMVA, p.gridConnection_MVA)) out.push('grid connection');
   if (gap(p.contingency_pct, p.grant_pct)) out.push('contingency and grant');
@@ -74,7 +74,10 @@ export interface Investment {
   // Charging side – only with a bigger charger
   dcdc_kr: Maybe;
   receiver_kr: Maybe;
-  shoreCharger_kr: Maybe;
+  /** The connector tower (the ZPP800). */
+  connectorTower_kr: Maybe;
+  /** The power cabinet behind it (the charger itself). */
+  powerCabinet_kr: Maybe;
   gridConnection_kr: Maybe;
   transformer_kr: Maybe;
   cable_kr: Maybe;
@@ -95,11 +98,12 @@ export function investment(p: Params): Investment {
   const shipIntegration_kr = ship ? product(p.shipIntegration_mkr, 1e6) : 0;
   const dcdc_kr = shore ? product(p.dcdc_kW, p.dcdc_eurPerKW, p.eurToDkk) : 0;
   const receiver_kr = shore ? product(p.receiver_mkr, 1e6) : 0;
-  const shoreCharger_kr = shore ? product(p.shoreCharger_mkr, 1e6) : 0;
+  const connectorTower_kr = shore ? product(p.connectorTower_mkr, 1e6) : 0;
+  const powerCabinet_kr = shore ? product(p.powerCabinet_mkr, 1e6) : 0;
   const gridConnection_kr = shore ? product(p.gridConnection_krPerMVA, p.gridConnection_MVA) : 0;
   const transformer_kr = shore ? product(p.transformer_mkr, 1e6) : 0;
   const cable_kr = shore ? product(p.cableLength_m, p.cable_krPerM) : 0;
-  const excludingBattery_kr = sum(shipIntegration_kr, dcdc_kr, receiver_kr, shoreCharger_kr, gridConnection_kr, transformer_kr, cable_kr);
+  const excludingBattery_kr = sum(shipIntegration_kr, dcdc_kr, receiver_kr, connectorTower_kr, powerCabinet_kr, gridConnection_kr, transformer_kr, cable_kr);
   const subtotal_kr = sum(battery_kr, excludingBattery_kr);
   // Nothing invested needs no percentages: 0 stays 0 even while they are unknown.
   const contingency_kr = subtotal_kr === 0 ? 0 : product(subtotal_kr, p.contingency_pct, 0.01);
@@ -110,7 +114,8 @@ export function investment(p: Params): Investment {
     shipIntegration_kr,
     dcdc_kr,
     receiver_kr,
-    shoreCharger_kr,
+    connectorTower_kr,
+    powerCabinet_kr,
     gridConnection_kr,
     transformer_kr,
     cable_kr,
@@ -141,7 +146,7 @@ export interface Economy {
   electricity_kr: Maybe;
   /** The grid company's (NOE's) yearly power charge on the charger's kW + its yearly subscription. */
   gridPowerCharge_kr: Maybe;
-  /** O&M: a percentage of battery + tower/charger + transformer. */
+  /** O&M: a percentage of battery + tower + power cabinet + transformer. */
   om_kr: Maybe;
   /** Battery cost ÷ battery life, set aside for the replacement. */
   batteryReserve_kr: Maybe;
@@ -166,7 +171,7 @@ function yearly(p: Params, inv: Investment, share: number) {
   const grid_MWh = (p.baselineEnergy_MWh * share) / (p.chargeEfficiency > 0 ? p.chargeEfficiency : 1);
   const electricity_kr = product(grid_MWh, 1000, p.elPrice_krPerKWh);
   const gridPowerCharge_kr = chargerUpgraded(p) ? sum(product(p.gridPowerCharge_krPerKW, p.charger_kW), p.gridSubscription_kr) : 0;
-  const om_kr = product(p.om_pct, 0.01, sum(inv.battery_kr, inv.shoreCharger_kr, inv.transformer_kr));
+  const om_kr = product(p.om_pct, 0.01, sum(inv.battery_kr, inv.connectorTower_kr, inv.powerCabinet_kr, inv.transformer_kr));
   // No new battery, nothing to set aside, whatever the battery life.
   const batteryReserve_kr =
     inv.battery_kr === 0 ? 0 : inv.battery_kr === null || p.batteryLife_years === null ? null : p.batteryLife_years > 0 ? inv.battery_kr / p.batteryLife_years : 0;

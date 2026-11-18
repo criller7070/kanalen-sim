@@ -61,7 +61,7 @@ describe('assumptions', () => {
     const prices = [
       'batteryPrice_eurPerKWh',
       'dieselPrice_krPerL',
-      'shoreCharger_mkr',
+      'powerCabinet_mkr',
       'receiver_mkr',
       'dcdc_eurPerKW',
       'shipIntegration_mkr',
@@ -81,6 +81,15 @@ describe('assumptions', () => {
       expect(byKey(key), key).toMatchObject({ status: 'unknown', value: 'Unknown – no source yet' });
       expect(byKey(key)!.confirmWith, key).toBeTruthy();
     }
+  });
+
+  it("the ZPP800 tower price is an assumption: the group's estimate from Zinus's ZPP500MCS quote", () => {
+    expect(byKey('connectorTower_mkr')).toMatchObject({ status: 'assumption', value: 'About 7.2 M kr', confirmWith: 'Zinus' });
+    expect(byKey('connectorTower_mkr')!.source).toMatch(/^Group estimate: 6 × Zinus's quote for the ZPP500MCS \(1\.2 M kr\)/);
+  });
+
+  it('the 10–90 % battery window is an assumption to confirm with Corvus', () => {
+    for (const key of ['socMin_pct', 'socMax_pct']) expect(byKey(key), key).toMatchObject({ status: 'assumption', confirmWith: 'Corvus' });
   });
 
   it('the factors the estimates use have sources: Energistyrelsen for CO₂, Nationalbanken for the euro', () => {
@@ -108,10 +117,10 @@ describe('supplier facts', () => {
     expect(SUPPLIERS.map((x) => x.name)).toEqual(['Zinus ZPP800', 'Zinus ZPP500MCS', 'Alpitronic HYC1000']);
   });
 
-  it('prices: ZPP800 not published, ZPP500MCS the group note, HYC1000 unknown — never a number we invented', () => {
+  it("prices: the ZPP500MCS is Zinus's quote, the ZPP800 the group's labelled estimate, the HYC1000 unknown", () => {
     const [zpp800, zpp500, hyc] = SUPPLIERS;
-    expect(zpp800.price).toBe('Not published');
-    expect(zpp500.price).toMatch(/1\.2 M kr.*group's note/);
+    expect(zpp500.price).toBe("1.2 M kr: Zinus's quote to the group");
+    expect(zpp800.price).toBe('About 7.2 M kr: group estimate, 6 × the ZPP500MCS quote');
     expect(hyc.price).toMatch(/^Unknown/);
   });
 

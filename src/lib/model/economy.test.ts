@@ -32,7 +32,8 @@ describe('economy with the defaults: no price has a source yet', () => {
 
   it('so every kroner figure is null, never a number', () => {
     const e = economy(DEFAULTS, share);
-    for (const [k, v] of Object.entries(e.investment)) expect(v, k).toBeNull();
+    // Every line is null except the tower, the group's labelled estimate.
+    for (const [k, v] of Object.entries(e.investment)) if (k !== 'connectorTower_kr') expect(v, k).toBeNull();
     for (const k of [
       'dieselSaving_kr',
       'maintenanceSaving_kr',
@@ -66,6 +67,13 @@ describe('economy with the defaults: no price has a source yet', () => {
     expect(economy(chargerOnly, 0.5).batteryReserve_kr).toBe(0);
   });
 
+  it("the ZPP800 tower is the group's estimate, 6 × Zinus's ZPP500MCS quote; the power cabinet behind it is unknown", () => {
+    const inv = investment(DEFAULTS);
+    expect(inv.connectorTower_kr).toBeCloseTo(6 * 1.2e6, 6);
+    expect(inv.powerCabinet_kr).toBeNull();
+    expect(inv.excludingBattery_kr).toBeNull();
+  });
+
   it('Today needs nothing: it invests nothing', () => {
     expect(missingInputs(today)).toEqual([]);
   });
@@ -78,7 +86,8 @@ describe("the arithmetic, on v2's spreadsheet numbers (regression only)", () => 
     expect(inv.dcdc_kr).toBeCloseTo(783_300, 2); // 1000 kW × €105 × 7.46
     expect(inv.shipIntegration_kr).toBe(5_000_000);
     expect(inv.receiver_kr).toBe(500_000);
-    expect(inv.shoreCharger_kr).toBe(5_000_000);
+    expect(inv.connectorTower_kr).toBe(5_000_000); // v2's tower and charger together
+    expect(inv.powerCabinet_kr).toBe(0);
     expect(inv.gridConnection_kr).toBeCloseTo(1_375_500, 2); // 1,310,000 kr/MVA × 1.05 MVA
     expect(inv.transformer_kr).toBe(600_000);
     expect(inv.cable_kr).toBe(225_000); // 500 m × 450 kr/m

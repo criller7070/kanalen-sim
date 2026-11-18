@@ -198,13 +198,17 @@ describe('the Economy sheet figures', () => {
     expect(roundLitres(168_000)).toBe(168_000);
   });
 
-  it('every price the business case needs reads "Unknown – ask …", with who can supply it', () => {
+  it('every price the business case needs reads "Unknown – ask …", with who can supply it, except the tower estimate', () => {
     const rows = priceInputs(DEFAULTS);
-    expect(rows.length).toBe(16);
-    for (const r of rows) {
+    expect(rows.length).toBe(17);
+    for (const r of rows.filter((x) => x.label !== 'Connector tower (ZPP800)')) {
       expect(r.known, r.label).toBe(false);
       expect(r.value, r.label).toMatch(/^Unknown – ask \S/);
     }
+    const tower = rows.find((r) => r.label === 'Connector tower (ZPP800)')!;
+    expect(tower).toMatchObject({ known: true, value: '7.2 mio. kr' });
+    expect(tower.basis).toMatch(/^Group estimate: 6 × Zinus's quote for the ZPP500MCS/);
+    expect(rows.find((r) => r.label === 'Power cabinet behind it')!.value).toBe('Unknown – ask Alpitronic');
     const ask = (label: string) => rows.find((r) => r.label === label)!.value;
     expect(ask('Battery price')).toBe('Unknown – ask Corvus');
     expect(ask('Grid connection')).toBe('Unknown – ask NOE');
