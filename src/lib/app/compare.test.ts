@@ -23,24 +23,24 @@ describe('compare: Today against your scenario', () => {
     expect(row(rows, 'On battery (winter weekday)')).toMatchObject({ a: '6 %', b: '100 %', delta: '+94 pp' });
   });
 
-  it('diesel per year, from the measured 168,000 l: Today 168,000 l, the default B 1,000 l, so −167,000 l as the verdict says', () => {
-    const r = row(rows, 'Diesel per year (from the measured 168,000 l)');
+  it('diesel per year, from the estimated 168,000 l: Today 168,000 l, the default B 1,000 l, so −167,000 l as the verdict says', () => {
+    const r = row(rows, 'Diesel per year (from the estimated 168,000 l)');
     expect(r).toMatchObject({ a: '168,000 l', b: '1,000 l', delta: '−167,000 l' });
     // The verdict's "Diesel saved: 167,000 l a year" is the same number.
     const saved = economy(DEFAULTS, simulateYear(DEFAULTS).electricShare).dieselAvoided_L;
     expect(Math.round(saved / 1000) * 1000).toBe(167_000);
   });
 
-  it('a scenario that is not Today burns the measured 168,000 l × (1 − its electric share), rounded to 1,000 l', () => {
+  it('a scenario that is not Today burns the estimated 168,000 l × (1 − its electric share), rounded to 1,000 l', () => {
     const half = { ...DEFAULTS, batteryModules: 90 };
     const s = sum(half);
     expect(s.dieselPerYear_L).toBeCloseTo(168_000 * (1 - simulateYear(half).electricShare), 6);
-    const r = row(differences(sum(today), s), 'Diesel per year (from the measured 168,000 l)');
+    const r = row(differences(sum(today), s), 'Diesel per year (from the estimated 168,000 l)');
     expect(r.b).toMatch(/^\d{1,3}(,\d{3})? l$/);
     expect(r.b.replace(/\D/g, '').endsWith('000')).toBe(true);
   });
 
-  it('Today is the measured 168,000 l, not its simulated year', () => {
+  it('Today is the estimated 168,000 l, not its simulated year', () => {
     expect(sum(today).dieselPerYear_L).toBe(168_000);
   });
 
@@ -48,7 +48,7 @@ describe('compare: Today against your scenario', () => {
     expect(rows.map((r) => r.label)).toEqual([
       'On battery (winter weekday)',
       'Diesel per day',
-      'Diesel per year (from the measured 168,000 l)',
+      'Diesel per year (from the estimated 168,000 l)',
       'Added weight',
       'Draught',
       'Lowest battery',
@@ -58,10 +58,10 @@ describe('compare: Today against your scenario', () => {
   });
 
   it("a note under the yearly diesel row only when a speed is not today's 10.5 kn", () => {
-    const yearly = (a: Params, b: Params) => row(differences(sum(a), sum(b)), 'Diesel per year (from the measured 168,000 l)');
+    const yearly = (a: Params, b: Params) => row(differences(sum(a), sum(b)), 'Diesel per year (from the estimated 168,000 l)');
     expect(yearly(today, DEFAULTS).note).toBeUndefined();
-    expect(yearly(today, { ...DEFAULTS, cruiseSpeed_kn: 9 }).note).toBe("measured at today's 10.5 kn timetable");
-    expect(yearly({ ...today, cruiseSpeed_kn: 8 }, DEFAULTS).note).toBe("measured at today's 10.5 kn timetable");
+    expect(yearly(today, { ...DEFAULTS, cruiseSpeed_kn: 9 }).note).toBe("logged at today's 10.5 kn timetable");
+    expect(yearly({ ...today, cruiseSpeed_kn: 8 }, DEFAULTS).note).toBe("logged at today's 10.5 kn timetable");
     expect(differences(sum(DEFAULTS), { ...sum(DEFAULTS), speed_kn: 9 }).filter((r) => r.note)).toHaveLength(1);
   });
 

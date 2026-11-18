@@ -15,7 +15,11 @@
  *   [corvus]   Corvus Energy datasheets
  *   [shift]    Shift Clean Energy (formerly PBES) corporate overview, read by the group
  *   [zinus]    Zinus ZPP800 product sheet
- *   [n1]       N1 prices 2026
+ *   [noe]      NOE Net A/S, the grid company at Thyborøn (noe.dk/prisblad): "Tilslutningsbidrag forbrug" and
+ *              "Prisblad", both from 1 Jan 2026. (v2 had N1's prices; N1 is not the grid company here.)
+ *   [ens]      Energistyrelsen: "Obligatoriske standardforudsætninger pr. 2. marts 2026" and
+ *              "El-emissionsfaktoren (2025-2035)", 24 Sep 2025
+ *   [nationalbanken] Danmarks Nationalbank: the krone's central rate to the euro
  *   [osm]      OpenStreetMap way 27832399 "Thyborøn-Agger Færgefart"
  *   ASSUMPTION = our estimate, to be confirmed (the comment says with whom)
  *   UNKNOWN    = not yet obtained; the value is null and the UI shows "Unknown"
@@ -72,7 +76,8 @@ export interface Params {
   maxC: number;
   socMin_pct: number;
   socMax_pct: number;
-  batteryLife_years: number;
+  /** null until it has a source. */
+  batteryLife_years: number | null;
 
   // 3. Charging (Thyborøn only – there is no charger at Agger)
   charger_kW: number;
@@ -87,35 +92,35 @@ export interface Params {
   aggerOffset_min: number;
   nonStopDays: number;
 
-  // 5. Economy
+  // 5. Economy. Every price is null until it has a source (CLAUDE.md rule 2).
   baselineDiesel_L: number;
   baselineEnergy_MWh: number;
   litresPerKWh: number;
-  batteryPrice_eurPerKWh: number | null;
-  dieselPrice_krPerL: number | null;
-  elPrice_krPerKWh: number;
-  gensetMaint_krPerKWh: number;
   co2Diesel_kgPerL: number;
   co2Grid_kgPerKWh: number;
   eurToDkk: number;
-  dcdc_kW: number;
-  dcdc_eurPerKW: number;
-  shipIntegration_mkr: number;
-  receiver_mkr: number;
-  shoreCharger_mkr: number;
-  gridConnection_krPerMVA: number;
-  gridConnection_MVA: number;
-  transformer_mkr: number;
-  cableLength_m: number;
-  cable_krPerM: number;
-  contingency_pct: number;
-  grant_pct: number;
-  gridPowerCharge_krPerKW: number;
-  gridSubscription_kr: number;
-  om_pct: number;
-  interest_pct: number;
-  loanYears: number;
   carsPerYear: number;
+  batteryPrice_eurPerKWh: number | null;
+  dieselPrice_krPerL: number | null;
+  elPrice_krPerKWh: number | null;
+  gensetMaint_krPerKWh: number | null;
+  dcdc_kW: number | null;
+  dcdc_eurPerKW: number | null;
+  shipIntegration_mkr: number | null;
+  receiver_mkr: number | null;
+  shoreCharger_mkr: number | null;
+  gridConnection_krPerMVA: number | null;
+  gridConnection_MVA: number | null;
+  transformer_mkr: number | null;
+  cableLength_m: number | null;
+  cable_krPerM: number | null;
+  contingency_pct: number | null;
+  grant_pct: number | null;
+  gridPowerCharge_krPerKW: number | null;
+  gridSubscription_kr: number | null;
+  om_pct: number | null;
+  interest_pct: number | null;
+  loanYears: number | null;
 
   // 6. Weight & draught
   installFactor: number;
@@ -183,8 +188,8 @@ export interface Weather {
 export const WEATHER: Record<WeatherId, Weather> = {
   /** [lemvig] The low end of the ferry manager's 40–60 kWh per trip. */
   calm: { label: 'Calm', crossing_kWh: 40, source: "Low end of the ferry manager's 40–60 kWh per trip (Lemvig Q&A, 3 Nov 2026)" },
-  /** Calibrated: at 51.3 kWh Today's simulated year burns the measured 168,000 l of diesel. */
-  normal: { label: 'Normal', crossing_kWh: 51.3, source: "Calibrated so Today's simulated year = the measured 168,000 l of diesel" },
+  /** Calibrated: at 51.3 kWh Today's simulated year burns the estimated 168,000 l of diesel (`baselineDiesel_L`). */
+  normal: { label: 'Normal', crossing_kWh: 51.3, source: "Calibrated so Today's simulated year = the estimated 168,000 l of diesel a year" },
   /** [tek] A windy crossing from the boat statistics: a deliberately conservative baseline. */
   windy: { label: 'Windy', crossing_kWh: 60, source: 'Windy crossing from the boat statistics: a conservative baseline' }
 };
@@ -334,6 +339,24 @@ export const UI_DAY_TYPES: { id: DayTypeId; label: string }[] = [
   { id: 'non-stop', label: 'Non-stop' }
 ];
 
+/**
+ * [onboard] The daily log behind today's yearly diesel and energy (`baselineDiesel_L`, `baselineEnergy_MWh`): this many
+ * days of this period, scaled to 365 days. No full year has been logged, so every yearly diesel figure is an estimate.
+ */
+export const BASELINE_LOG = { days: 27, period: 'October 2026' } as const;
+
+/**
+ * [noe] NOE Net's prices for a business customer, ex VAT, from 1 Jan 2026, by the level it connects at. NOE decides the
+ * level, and we don't know it yet, so none of these is used: they are here for when it is known. Connection fee from
+ * "Tilslutningsbidrag forbrug"; yearly power charge ("Effektbetaling, forbruger") and subscription ("Forbrugsabonnement")
+ * from "Prisblad pr. 1. januar 2026". B-lav has no power charge.
+ */
+export const NOE_2026 = {
+  connection: { aLav_krPerMVA: 1_310_000, bHoej_krPerA: 1_340, bLav_krPerA: 1_390 },
+  powerCharge_krPerKW: { aLav: 28.84, bHoej: 51.28 },
+  subscription_kr: { aLav: 4_232, bHoej: 4_284, bLav: 587 }
+} as const;
+
 // ---------------------------------------------------------------------------
 // Derived fields and their setters
 // ---------------------------------------------------------------------------
@@ -402,8 +425,8 @@ const BASE: Params = {
   /** [v2] The battery is used between 10 % and 90 %; below 10 % the diesel generators take over. */
   socMin_pct: 10,
   socMax_pct: 90,
-  /** [v2] Years before the battery is replaced. */
-  batteryLife_years: 12,
+  /** UNKNOWN: years before the battery is replaced. No source yet (Corvus). */
+  batteryLife_years: null,
 
   // --- 3. Charging ---
   /** [zinus] Power into the ship from the 1 MW shore charger through the ZPP800. */
@@ -428,54 +451,61 @@ const BASE: Params = {
   nonStopDays: 20,
 
   // --- 5. Economy (yearly, ex VAT) ---
-  /** [onboard] Daily log October 2026 × 365/27: what Today burns and uses in a year. */
+  /**
+   * [onboard] What Today burns and uses in a year: the daily log's 27 days of October 2026 × 365/27 (`BASELINE_LOG`).
+   * An ESTIMATE, not a measured year: one autumn month scaled up. Confirm with the operator's fuel use for a full year.
+   */
   baselineDiesel_L: 168_000,
   baselineEnergy_MWh: 704,
   /** [onboard] Diesel per kWh from the generators. */
   litresPerKWh: 0.257,
-  /** UNKNOWN: not yet obtained. */
-  batteryPrice_eurPerKWh: null,
-  /** UNKNOWN: not yet obtained (the diesel price the operator actually pays). */
-  dieselPrice_krPerL: null,
-  /** [v2] All-in electricity price. */
-  elPrice_krPerKWh: 1.05,
-  /** [v2] Generator maintenance avoided per kWh no longer produced on diesel. */
-  gensetMaint_krPerKWh: 0.2,
-  /** [v2] CO₂ per litre of diesel and per kWh from the grid. */
-  co2Diesel_kgPerL: 2.68,
-  co2Grid_kgPerKWh: 0.1,
-  /** [v2] Exchange rate. */
-  eurToDkk: 7.46,
-  /** [v2] Onboard DC/DC converter. */
-  dcdc_kW: 1000,
-  dcdc_eurPerKW: 105,
-  /** [v2] Ship integration, yard and class. */
-  shipIntegration_mkr: 5.0,
-  /** [v2] Onboard receiver for the ZPP800. */
-  receiver_mkr: 0.5,
-  /** [v2] ZPP800 tower + 1 MW shore charger. */
-  shoreCharger_mkr: 5.0,
-  /** [n1] Connection fee, level A-lav. */
-  gridConnection_krPerMVA: 1_310_000,
-  gridConnection_MVA: 1.05,
-  /** [v2] Own 10/0.4 kV transformer. */
-  transformer_mkr: 0.6,
-  /** [v2] Cable from the grid to the tower. */
-  cableLength_m: 500,
-  cable_krPerM: 450,
-  /** [v2] Contingency on the investment and the expected grant. */
-  contingency_pct: 15,
-  grant_pct: 25,
-  /** [n1] Yearly power charge per kW + subscription. */
-  gridPowerCharge_krPerKW: 24.46,
-  gridSubscription_kr: 1_700,
-  /** [v2] Yearly O&M: 1 % of battery + tower/charger + transformer. */
-  om_pct: 1,
-  /** [v2] Loan. */
-  interest_pct: 3,
-  loanYears: 15,
+  /** [ens] CO₂ from diesel: 0.267 kg per kWh × 9.87 kWh per litre (Energistyrelsen, standard assumptions of 2 Mar 2026). */
+  co2Diesel_kgPerL: 0.267 * 9.87,
+  /** [ens] CO₂e per kWh used from the grid: West Denmark (DK1), 2026, from Energistyrelsen's electricity emission factor. */
+  co2Grid_kgPerKWh: 0.0693,
+  /** [nationalbanken] The krone's central rate to the euro. */
+  eurToDkk: 7.46038,
   /** [lemvig] Cars carried per year. */
   carsPerYear: 60_000,
+
+  // Every price below is UNKNOWN until it has a source: null, and the UI shows "Unknown". The v2 spreadsheet's guesses
+  // are not sources (the group, 18 Nov 2026); docs/decisions.md records what they were. Who can supply each one is in
+  // assumptions.ts (`confirmWith`).
+  /** UNKNOWN: the battery price per kWh (Corvus). */
+  batteryPrice_eurPerKWh: null,
+  /** UNKNOWN: the diesel price the operator actually pays. */
+  dieselPrice_krPerL: null,
+  /** UNKNOWN: electricity price per kWh, all-in (supplier, NOE's tariffs, taxes). */
+  elPrice_krPerKWh: null,
+  /** UNKNOWN: generator maintenance saved per kWh no longer made on diesel. */
+  gensetMaint_krPerKWh: null,
+  /** UNKNOWN: the onboard DC/DC converter, its size and its price per kW. */
+  dcdc_kW: null,
+  dcdc_eurPerKW: null,
+  /** UNKNOWN: ship integration, yard and class. */
+  shipIntegration_mkr: null,
+  /** UNKNOWN: the onboard receiver for the connector (Zinus does not publish it). */
+  receiver_mkr: null,
+  /** UNKNOWN: the connector tower and the shore charger (Zinus and Alpitronic do not publish them). */
+  shoreCharger_mkr: null,
+  /** UNKNOWN: the grid connection. NOE's price depends on the level and size it decides (`NOE_2026`). */
+  gridConnection_krPerMVA: null,
+  gridConnection_MVA: null,
+  /** UNKNOWN: a transformer, if one is needed, and the cable to the tower. */
+  transformer_mkr: null,
+  cableLength_m: null,
+  cable_krPerM: null,
+  /** UNKNOWN: contingency on the investment, and any grant. */
+  contingency_pct: null,
+  grant_pct: null,
+  /** UNKNOWN: NOE's yearly power charge per kW and subscription, which depend on the level (`NOE_2026`). */
+  gridPowerCharge_krPerKW: null,
+  gridSubscription_kr: null,
+  /** UNKNOWN: yearly operation and maintenance, as a percentage of battery, charger and transformer. */
+  om_pct: null,
+  /** UNKNOWN: loan terms (Lemvig Kommune). */
+  interest_pct: null,
+  loanYears: null,
 
   // --- 6. Weight & draught ---
   /** ASSUMPTION – confirm with the yard or Corvus. Racks, cooling, cabling and fire protection on top of the module mass. */
@@ -507,7 +537,7 @@ export const DEFAULTS: Params = withWeather(withModules(BASE, 96, 'corvus-dolphi
 export interface Scenario {
   id: ScenarioId;
   /** A scenario only sets the battery and the charging; sailing, timetable and prices stay as they are. */
-  set: ModuleFields & Pick<Params, 'batteryLife_years' | 'charger_kW' | 'daytimeCharging'>;
+  set: ModuleFields & Pick<Params, 'charger_kW' | 'daytimeCharging'>;
 }
 
 export const SCENARIOS: Record<ScenarioId, Scenario> = {
@@ -517,12 +547,12 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
    */
   today: {
     id: 'today',
-    set: { ...moduleFields(24, 'pbes-power65'), batteryLife_years: 12, charger_kW: 39, daytimeCharging: false }
+    set: { ...moduleFields(24, 'pbes-power65'), charger_kW: 39, daytimeCharging: false }
   },
   /** Our solution: 96 Corvus modules (3 stacks per room) and a 1 MW charger at every Thyborøn stop. */
   solution: {
     id: 'solution',
-    set: { ...moduleFields(96, 'corvus-dolphin-power'), batteryLife_years: 12, charger_kW: 1000, daytimeCharging: true }
+    set: { ...moduleFields(96, 'corvus-dolphin-power'), charger_kW: 1000, daytimeCharging: true }
   }
 };
 

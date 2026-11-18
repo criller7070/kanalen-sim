@@ -28,7 +28,7 @@
   /** Short forms of the sources in `WEATHER`, to fit the notes strip. */
   const WEATHER_NOTE: Record<WeatherId, string> = {
     calm: "low end of the ferry manager's 40–60 kWh",
-    normal: 'calibrated to the measured 168,000 l of diesel a year',
+    normal: 'calibrated to the estimated 168,000 l of diesel a year',
     windy: 'boat statistics, windy crossing'
   };
 

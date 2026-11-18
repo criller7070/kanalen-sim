@@ -3,7 +3,8 @@
  * They pin the model to the numbers the group has seen. Numbering follows the spec.
  */
 import { describe, expect, it } from 'vitest';
-import { applyScenario, DEFAULTS, withModules, withWeather, type Params } from './defaults';
+import { applyScenario, DEFAULTS, NOE_2026, withModules, withWeather, type Params } from './defaults';
+import { V2 } from './fixtures';
 import { crossing, propulsionPower_kW } from './sailing';
 import { simulateDay } from './day';
 import { simulateYear } from './year';
@@ -34,7 +35,7 @@ describe('acceptance (spec §7.6)', () => {
     within(propulsionPower_kW(DEFAULTS, 9) / propulsionPower_kW(DEFAULTS, 10.5), 0.63, 0.005);
   });
 
-  it('3. Today: winter weekday 5.7 % on battery; normal year = measured 168,000 l; windy year ≈ 191,800 l', () => {
+  it('3. Today: winter weekday 5.7 % on battery; normal year = the estimated 168,000 l; windy year ≈ 191,800 l', () => {
     within(simulateDay(today).totals.electricShare, 0.057, 0.005);
     within(simulateYear(withWeather(today, 'normal')).dieselLitres, 168_000, 1_000);
     within(simulateYear(today).dieselLitres, 191_800, 1_500);
@@ -78,16 +79,24 @@ describe('acceptance (spec §7.6)', () => {
     expect(weight(mods(140)).withinWeight).toBe(true);
     expect(weight(mods(141)).withinWeight).toBe(false);
   });
-  it('8. economy at 96 modules, prices unknown: nothing invented; 13.48 M kr charging side; 167,000 l saved; regression 19.29 M kr', () => {
+  it('8. economy at 96 modules: no price has a source, so no kroner figure; 167,000 l saved; regression 19.29 M kr', () => {
     const e = economy(DEFAULTS);
-    expect(e.investment.battery_kr).toBeNull();
-    expect(e.investment.total_kr).toBeNull();
+    for (const [k, v] of Object.entries(e.investment)) expect(v, k).toBeNull();
+    expect(e.electricity_kr).toBeNull();
     expect(e.payback_years).toBeNull();
     expect(e.perCar_kr).toBeNull();
-    within(e.investment.excludingBattery_kr / 1e6, 13.48, 0.05);
     within(e.dieselAvoided_L, 167_000, 1_000);
-    // Regression check against v2's spreadsheet only: these prices are never a default.
-    const v2 = economy({ ...DEFAULTS, batteryPrice_eurPerKWh: 700, dieselPrice_krPerL: 8 });
+    // Regression check against v2's spreadsheet only: v2's numbers and prices are never a default.
+    const v2 = economy({ ...withModules(V2, 96), batteryPrice_eurPerKWh: 700, dieselPrice_krPerL: 8 });
     within(v2.investment.total_kr! / 1e6, 19.29, 0.1);
+  });
+  it("9. sourced factors: CO₂ from Energistyrelsen, the euro from Nationalbanken; NOE's grid prices wait for the level", () => {
+    within(DEFAULTS.co2Diesel_kgPerL, 2.635, 0.001); // 0.267 kg/kWh × 9.87 kWh/l
+    expect(DEFAULTS.co2Grid_kgPerKWh).toBe(0.0693); // DK1, 2026
+    expect(DEFAULTS.eurToDkk).toBe(7.46038);
+    expect(NOE_2026.connection.aLav_krPerMVA).toBe(1_310_000);
+    expect(NOE_2026.powerCharge_krPerKW).toEqual({ aLav: 28.84, bHoej: 51.28 });
+    expect(DEFAULTS.gridConnection_krPerMVA).toBeNull();
+    expect(DEFAULTS.gridPowerCharge_krPerKW).toBeNull();
   });
 });

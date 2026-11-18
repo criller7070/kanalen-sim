@@ -1,15 +1,19 @@
 /**
- * Yearly economy – mirrors the spreadsheet's "Business case" sheet. All amounts in kr, ex VAT.
+ * Yearly economy – the business case from the group's spreadsheet, all amounts in kr, ex VAT.
  *
- * The baseline is today's ferry as measured onboard (168,000 l diesel and 704 MWh a year). A scenario
- * replaces the share of that energy it sails electric: diesel avoided = baseline litres × electric share,
- * grid energy = baseline MWh × electric share ÷ charging efficiency.
+ * The baseline is today's ferry from its daily log: 168,000 l diesel and 704 MWh a year, scaled up from 27 days of
+ * October 2026, so an estimate rather than a measured year. A scenario replaces the share of that energy it sails
+ * electric: diesel avoided = baseline litres × electric share, grid energy = baseline MWh × electric share ÷ charging
+ * efficiency.
  *
- * The battery price and the diesel price are unknown (`null` in defaults.ts). A null price makes every figure
- * that depends on it `null`, never a placeholder number; `Economy.unknown` names what is missing.
+ * Every price is null in defaults.ts until it has a source. A null input makes every figure that depends on it null,
+ * never a placeholder number, and `Economy.unknown` names what is missing.
  */
 import { TODAY, type Params } from './defaults';
 import { simulateYear } from './year';
+
+/** A figure that is null until every input behind it has a source. */
+type Maybe = number | null;
 
 /** Annual payment on a loan (annuity). */
 export function annuity(principal: number, rate: number, years: number): number {
@@ -23,48 +27,84 @@ const batteryUpgraded = (p: Params) => !(p.moduleType === TODAY.moduleType && p.
 /** The charger is bigger than today's 39 kW shore cable. */
 const chargerUpgraded = (p: Params) => p.charger_kW > TODAY.charger_kW;
 
-/** Applies `f` to a known value; an unknown value stays unknown. */
-const orNull = (n: number | null, f: (n: number) => number): number | null => (n === null ? null : f(n));
+const isKnown = (xs: Maybe[]): xs is number[] => xs.every((x) => x !== null);
+/** The sum, or null when any term is unknown. */
+const sum = (...xs: Maybe[]): Maybe => (isKnown(xs) ? xs.reduce((a, b) => a + b, 0) : null);
+/** The product, or null when any factor is unknown. */
+const product = (...xs: Maybe[]): Maybe => (isKnown(xs) ? xs.reduce((a, b) => a * b, 1) : null);
+
+/** What a business case can be missing, in the words the sheet uses. */
+export type Missing =
+  | 'battery price'
+  | 'equipment prices'
+  | 'grid connection'
+  | 'contingency and grant'
+  | 'diesel price'
+  | 'electricity price'
+  | 'grid charges'
+  | 'running costs'
+  | 'battery life'
+  | 'loan terms';
+
+/** Which inputs this scenario needs and does not have. A charger alone never needs the battery price, and so on. */
+export function missingInputs(p: Params): Missing[] {
+  const ship = batteryUpgraded(p);
+  const shore = chargerUpgraded(p);
+  if (!ship && !shore) return [];
+  const gap = (...xs: Maybe[]) => !isKnown(xs);
+  const out: Missing[] = [];
+  if (ship && gap(p.batteryPrice_eurPerKWh)) out.push('battery price');
+  if ((ship && gap(p.shipIntegration_mkr)) || (shore && gap(p.dcdc_kW, p.dcdc_eurPerKW, p.receiver_mkr, p.shoreCharger_mkr, p.transformer_mkr, p.cableLength_m, p.cable_krPerM)))
+    out.push('equipment prices');
+  if (shore && gap(p.gridConnection_krPerMVA, p.gridConnection_MVA)) out.push('grid connection');
+  if (gap(p.contingency_pct, p.grant_pct)) out.push('contingency and grant');
+  if (gap(p.dieselPrice_krPerL)) out.push('diesel price');
+  if (gap(p.elPrice_krPerKWh)) out.push('electricity price');
+  if (shore && gap(p.gridPowerCharge_krPerKW, p.gridSubscription_kr)) out.push('grid charges');
+  if (gap(p.gensetMaint_krPerKWh, p.om_pct)) out.push('running costs');
+  if (ship && gap(p.batteryLife_years)) out.push('battery life');
+  if (gap(p.interest_pct, p.loanYears)) out.push('loan terms');
+  return out;
+}
 
 export interface Investment {
-  // Ship side – only with a new battery
-  /** null while the battery price is unknown. */
-  battery_kr: number | null;
-  shipIntegration_kr: number;
+  // Ship side – only with a new battery. Every line is null while its price is unknown.
+  battery_kr: Maybe;
+  shipIntegration_kr: Maybe;
   // Charging side – only with a bigger charger
-  dcdc_kr: number;
-  receiver_kr: number;
-  shoreCharger_kr: number;
-  gridConnection_kr: number;
-  transformer_kr: number;
-  cable_kr: number;
-  /** Every line except the battery, before contingency: what is known without the battery price. */
-  excludingBattery_kr: number;
-  /** The totals below are null while the battery price is unknown. */
-  subtotal_kr: number | null;
-  contingency_kr: number | null;
-  total_kr: number | null;
-  grant_kr: number | null;
+  dcdc_kr: Maybe;
+  receiver_kr: Maybe;
+  shoreCharger_kr: Maybe;
+  gridConnection_kr: Maybe;
+  transformer_kr: Maybe;
+  cable_kr: Maybe;
+  /** Every line except the battery, before contingency. */
+  excludingBattery_kr: Maybe;
+  subtotal_kr: Maybe;
+  contingency_kr: Maybe;
+  total_kr: Maybe;
+  grant_kr: Maybe;
   /** Total − grant: what has to be financed. */
-  net_kr: number | null;
+  net_kr: Maybe;
 }
 
 export function investment(p: Params): Investment {
   const ship = batteryUpgraded(p);
   const shore = chargerUpgraded(p);
-  const battery_kr = ship ? orNull(p.batteryPrice_eurPerKWh, (price) => p.batteryCapacity_kWh * price * p.eurToDkk) : 0;
-  const shipIntegration_kr = ship ? p.shipIntegration_mkr * 1e6 : 0;
-  const dcdc_kr = shore ? p.dcdc_kW * p.dcdc_eurPerKW * p.eurToDkk : 0;
-  const receiver_kr = shore ? p.receiver_mkr * 1e6 : 0;
-  const shoreCharger_kr = shore ? p.shoreCharger_mkr * 1e6 : 0;
-  const gridConnection_kr = shore ? p.gridConnection_krPerMVA * p.gridConnection_MVA : 0;
-  const transformer_kr = shore ? p.transformer_mkr * 1e6 : 0;
-  const cable_kr = shore ? p.cableLength_m * p.cable_krPerM : 0;
-  const excludingBattery_kr = shipIntegration_kr + dcdc_kr + receiver_kr + shoreCharger_kr + gridConnection_kr + transformer_kr + cable_kr;
-  const subtotal_kr = orNull(battery_kr, (b) => b + excludingBattery_kr);
-  const contingency_kr = orNull(subtotal_kr, (t) => (t * p.contingency_pct) / 100);
-  const total_kr = subtotal_kr === null || contingency_kr === null ? null : subtotal_kr + contingency_kr;
-  const grant_kr = orNull(total_kr, (t) => (t * p.grant_pct) / 100);
+  const battery_kr = ship ? product(p.batteryCapacity_kWh, p.batteryPrice_eurPerKWh, p.eurToDkk) : 0;
+  const shipIntegration_kr = ship ? product(p.shipIntegration_mkr, 1e6) : 0;
+  const dcdc_kr = shore ? product(p.dcdc_kW, p.dcdc_eurPerKW, p.eurToDkk) : 0;
+  const receiver_kr = shore ? product(p.receiver_mkr, 1e6) : 0;
+  const shoreCharger_kr = shore ? product(p.shoreCharger_mkr, 1e6) : 0;
+  const gridConnection_kr = shore ? product(p.gridConnection_krPerMVA, p.gridConnection_MVA) : 0;
+  const transformer_kr = shore ? product(p.transformer_mkr, 1e6) : 0;
+  const cable_kr = shore ? product(p.cableLength_m, p.cable_krPerM) : 0;
+  const excludingBattery_kr = sum(shipIntegration_kr, dcdc_kr, receiver_kr, shoreCharger_kr, gridConnection_kr, transformer_kr, cable_kr);
+  const subtotal_kr = sum(battery_kr, excludingBattery_kr);
+  // Nothing invested needs no percentages: 0 stays 0 even while they are unknown.
+  const contingency_kr = subtotal_kr === 0 ? 0 : product(subtotal_kr, p.contingency_pct, 0.01);
+  const total_kr = sum(subtotal_kr, contingency_kr);
+  const grant_kr = total_kr === 0 ? 0 : product(total_kr, p.grant_pct, 0.01);
   return {
     battery_kr,
     shipIntegration_kr,
@@ -88,46 +128,49 @@ export interface Economy {
   isBaseline: boolean;
   /** Electric share of the year the figures are based on. */
   electricShare: number;
-  /** Which prices are missing. Every figure that depends on one of them is null. */
-  unknown: ('battery price' | 'diesel price')[];
+  /** What is missing. Every figure that depends on a missing input is null. */
+  unknown: Missing[];
   investment: Investment;
+  /** Estimates that need no price. */
   dieselAvoided_L: number;
-  /** null while the diesel price is unknown. */
-  dieselSaving_kr: number | null;
-  /** Generator maintenance avoided on the kWh no longer produced with diesel. */
-  maintenanceSaving_kr: number;
   grid_MWh: number;
-  electricity_kr: number;
-  /** N1 yearly power charge + subscription. */
-  gridPowerCharge_kr: number;
-  /** O&M: a percentage of battery + tower/charger + transformer. null while the battery price is unknown. */
-  om_kr: number | null;
-  /** Battery cost ÷ battery life, set aside for the replacement. null while the battery price is unknown. */
-  batteryReserve_kr: number | null;
-  /** Savings − all yearly costs, before financing. null while either price is unknown. */
-  netYearlySaving_kr: number | null;
-  /** Net investment ÷ net yearly saving (Infinity when nothing is saved). null while either price is unknown. */
-  payback_years: number | null;
-  /** Annuity on the net investment. null while either price is unknown. */
-  loanPayment_kr: number | null;
-  /** Loan payment − net yearly saving: what it costs per year while the loan runs. null while either price is unknown. */
-  netYearlyCost_kr: number | null;
-  /** Net yearly cost ÷ cars per year. null while either price is unknown. */
-  perCar_kr: number | null;
   co2Saved_t: number;
-  /** Diesel price at which the net investment pays back within the loan period. null while the battery price is unknown. */
-  breakEvenDieselPrice_krPerL: number | null;
+  dieselSaving_kr: Maybe;
+  /** Generator maintenance avoided on the kWh no longer produced with diesel. */
+  maintenanceSaving_kr: Maybe;
+  electricity_kr: Maybe;
+  /** The grid company's (NOE's) yearly power charge on the charger's kW + its yearly subscription. */
+  gridPowerCharge_kr: Maybe;
+  /** O&M: a percentage of battery + tower/charger + transformer. */
+  om_kr: Maybe;
+  /** Battery cost ÷ battery life, set aside for the replacement. */
+  batteryReserve_kr: Maybe;
+  /** Savings − all yearly costs, before financing. */
+  netYearlySaving_kr: Maybe;
+  /** Net investment ÷ net yearly saving (Infinity when nothing is saved). */
+  payback_years: Maybe;
+  /** Annuity on the net investment. */
+  loanPayment_kr: Maybe;
+  /** Loan payment − net yearly saving: what it costs per year while the loan runs. */
+  netYearlyCost_kr: Maybe;
+  /** Net yearly cost ÷ cars per year. */
+  perCar_kr: Maybe;
+  /** Diesel price at which the net investment pays back within the loan period. */
+  breakEvenDieselPrice_krPerL: Maybe;
 }
 
 /** The yearly figures that do not depend on the diesel price, and the litres that do. */
 function yearly(p: Params, inv: Investment, share: number) {
   const dieselAvoided_L = p.baselineDiesel_L * share;
-  const maintenanceSaving_kr = p.litresPerKWh > 0 ? (dieselAvoided_L / p.litresPerKWh) * p.gensetMaint_krPerKWh : 0;
+  const maintenanceSaving_kr = p.litresPerKWh > 0 ? product(dieselAvoided_L / p.litresPerKWh, p.gensetMaint_krPerKWh) : 0;
   const grid_MWh = (p.baselineEnergy_MWh * share) / (p.chargeEfficiency > 0 ? p.chargeEfficiency : 1);
-  const electricity_kr = grid_MWh * 1000 * p.elPrice_krPerKWh;
-  const gridPowerCharge_kr = chargerUpgraded(p) ? p.gridPowerCharge_krPerKW * p.charger_kW + p.gridSubscription_kr : 0;
-  const om_kr = orNull(inv.battery_kr, (b) => (p.om_pct / 100) * (b + inv.shoreCharger_kr + inv.transformer_kr));
-  const batteryReserve_kr = orNull(inv.battery_kr, (b) => (p.batteryLife_years > 0 ? b / p.batteryLife_years : 0));
+  const electricity_kr = product(grid_MWh, 1000, p.elPrice_krPerKWh);
+  const gridPowerCharge_kr = chargerUpgraded(p) ? sum(product(p.gridPowerCharge_krPerKW, p.charger_kW), p.gridSubscription_kr) : 0;
+  const om_kr = product(p.om_pct, 0.01, sum(inv.battery_kr, inv.shoreCharger_kr, inv.transformer_kr));
+  // No new battery, nothing to set aside, whatever the battery life.
+  const batteryReserve_kr =
+    inv.battery_kr === 0 ? 0 : inv.battery_kr === null || p.batteryLife_years === null ? null : p.batteryLife_years > 0 ? inv.battery_kr / p.batteryLife_years : 0;
+  const costs = sum(electricity_kr, gridPowerCharge_kr, om_kr, batteryReserve_kr);
   return {
     dieselAvoided_L,
     maintenanceSaving_kr,
@@ -136,22 +179,21 @@ function yearly(p: Params, inv: Investment, share: number) {
     gridPowerCharge_kr,
     om_kr,
     batteryReserve_kr,
-    /** Net yearly saving without the diesel saving. null while the battery price is unknown. */
-    other_kr:
-      om_kr === null || batteryReserve_kr === null ? null : maintenanceSaving_kr - electricity_kr - gridPowerCharge_kr - om_kr - batteryReserve_kr
+    /** Net yearly saving without the diesel saving. */
+    other_kr: maintenanceSaving_kr === null || costs === null ? null : maintenanceSaving_kr - costs
   };
 }
 
 const payback = (net_kr: number, saving_kr: number) => (saving_kr > 0 ? net_kr / saving_kr : Infinity);
 
 /** The diesel price at which the net investment pays back within the loan period. */
-function breakEven(p: Params, inv: Investment, y: ReturnType<typeof yearly>): number | null {
-  if (inv.net_kr === null || y.other_kr === null) return null;
+function breakEven(p: Params, inv: Investment, y: ReturnType<typeof yearly>): Maybe {
+  if (inv.net_kr === null || y.other_kr === null || p.loanYears === null) return null;
   return y.dieselAvoided_L > 0 && p.loanYears > 0 ? Math.max(0, (inv.net_kr / p.loanYears - y.other_kr) / y.dieselAvoided_L) : Infinity;
 }
 
 /**
- * Diesel a scenario burns in a year, on the economy's measured basis: today's ferry is the measured 168,000 l, any
+ * Diesel a scenario burns in a year, on the economy's basis: today's ferry is the estimated 168,000 l, any
  * other scenario burns that × (1 − its electric share). The same basis as "diesel saved", so the two always add up.
  */
 export function dieselPerYear_L(p: Params, e: Economy): number {
@@ -168,9 +210,10 @@ export function economy(p: Params, electricShare: number = simulateYear(p).elect
       unknown: [],
       investment: inv,
       dieselAvoided_L: 0,
+      grid_MWh: 0,
+      co2Saved_t: 0,
       dieselSaving_kr: 0,
       maintenanceSaving_kr: 0,
-      grid_MWh: 0,
       electricity_kr: 0,
       gridPowerCharge_kr: 0,
       om_kr: 0,
@@ -180,29 +223,25 @@ export function economy(p: Params, electricShare: number = simulateYear(p).elect
       loanPayment_kr: 0,
       netYearlyCost_kr: 0,
       perCar_kr: 0,
-      co2Saved_t: 0,
       breakEvenDieselPrice_krPerL: 0
     };
 
   const y = yearly(p, inv, electricShare);
-  const unknown: Economy['unknown'] = [];
-  if (inv.net_kr === null) unknown.push('battery price');
-  if (p.dieselPrice_krPerL === null) unknown.push('diesel price');
-
-  const dieselSaving_kr = orNull(p.dieselPrice_krPerL, (price) => y.dieselAvoided_L * price);
-  const netYearlySaving_kr = dieselSaving_kr === null || y.other_kr === null ? null : dieselSaving_kr + y.other_kr;
-  const net_kr = netYearlySaving_kr === null ? null : inv.net_kr;
-  const loanPayment_kr = orNull(net_kr, (net) => annuity(net, p.interest_pct / 100, p.loanYears));
+  const dieselSaving_kr = product(y.dieselAvoided_L, p.dieselPrice_krPerL);
+  const netYearlySaving_kr = sum(dieselSaving_kr, y.other_kr);
+  const net_kr = inv.net_kr;
+  const loanPayment_kr = net_kr === null || p.interest_pct === null || p.loanYears === null ? null : annuity(net_kr, p.interest_pct / 100, p.loanYears);
   const netYearlyCost_kr = loanPayment_kr === null || netYearlySaving_kr === null ? null : loanPayment_kr - netYearlySaving_kr;
   return {
     isBaseline: false,
     electricShare,
-    unknown,
+    unknown: missingInputs(p),
     investment: inv,
     dieselAvoided_L: y.dieselAvoided_L,
+    grid_MWh: y.grid_MWh,
+    co2Saved_t: (y.dieselAvoided_L * p.co2Diesel_kgPerL - y.grid_MWh * 1000 * p.co2Grid_kgPerKWh) / 1000,
     dieselSaving_kr,
     maintenanceSaving_kr: y.maintenanceSaving_kr,
-    grid_MWh: y.grid_MWh,
     electricity_kr: y.electricity_kr,
     gridPowerCharge_kr: y.gridPowerCharge_kr,
     om_kr: y.om_kr,
@@ -212,7 +251,6 @@ export function economy(p: Params, electricShare: number = simulateYear(p).elect
     loanPayment_kr,
     netYearlyCost_kr,
     perCar_kr: netYearlyCost_kr === null ? null : p.carsPerYear > 0 ? netYearlyCost_kr / p.carsPerYear : 0,
-    co2Saved_t: (y.dieselAvoided_L * p.co2Diesel_kgPerL - y.grid_MWh * 1000 * p.co2Grid_kgPerKWh) / 1000,
     breakEvenDieselPrice_krPerL: breakEven(p, inv, y)
   };
 }
@@ -224,9 +262,10 @@ export interface BreakEvenPoint {
 }
 
 /**
- * For each battery price, the diesel price that pays the investment back within the loan period. Lemvig sees which
- * price combinations would make it pay without the tool knowing either price, so the prices in `p` are ignored.
- * Today (nothing invested) has no curve.
+ * For each battery price, the diesel price that pays the investment back within the loan period. It substitutes each
+ * battery price and ignores the battery and diesel prices in `p`, so it can be drawn once everything else has a source.
+ * While anything else is missing (equipment, grid, running costs, loan terms) there is no curve: it returns no points.
+ * Today (nothing invested) has no curve either.
  */
 export function breakEvenCurve(
   p: Params,
@@ -242,7 +281,14 @@ export function breakEvenCurve(
     const batteryPrice_eurPerKWh = from_eurPerKWh + i * step_eurPerKWh;
     const priced = { ...p, batteryPrice_eurPerKWh };
     const inv = investment(priced);
-    points.push({ batteryPrice_eurPerKWh, dieselPrice_krPerL: breakEven(priced, inv, yearly(priced, inv, electricShare))! });
+    const be = breakEven(priced, inv, yearly(priced, inv, electricShare));
+    if (be === null) return [];
+    points.push({ batteryPrice_eurPerKWh, dieselPrice_krPerL: be });
   }
   return points;
+}
+
+/** True when the break-even curve can be drawn: only the battery price and the diesel price may still be missing. */
+export function breakEvenDrawable(p: Params): boolean {
+  return missingInputs(p).every((m) => m === 'battery price' || m === 'diesel price');
 }

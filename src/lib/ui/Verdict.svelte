@@ -40,7 +40,7 @@
   {/if}
   <p class="vs">
     <span>Today's ferry: <b>{num(todayShare * 100)} %</b> on battery</span>
-    <span>Diesel saved: <b>{num(roundLitres(dieselSavedPerYear_L))} l a year</b></span>
+    <span>Diesel saved: <b>about {num(roundLitres(dieselSavedPerYear_L))} l a year</b></span>
   </p>
 </div>
 

@@ -1,13 +1,14 @@
 <!--
-  The Economy sheet (spec §9): what we know without the two missing prices, what we don't know yet, the business case
-  (each figure "Unknown – …" until both prices are known), and the break-even chart that shows which price pairs
-  would make it pay. Unknown stays unknown: nothing here substitutes a price (CLAUDE.md rule 2).
+  The Economy sheet (spec §9), left to right: the estimates that need no price, each with what it is worked out from;
+  every price the business case needs, "Unknown – ask …" until it has a source; and the business case itself, with the
+  break-even chart once everything but the battery and diesel prices has a source. Unknown stays unknown: nothing here
+  substitutes a price (CLAUDE.md rule 2).
 -->
 <script lang="ts">
   import { app } from '$lib/app/state.svelte';
-  import { businessCase, investmentItems, knownFigures, num, priceRows, type Figure } from '$lib/app/format';
+  import { businessCase, estimates, num, priceInputs, type Figure } from '$lib/app/format';
   import { UI_DAY_TYPES, WEATHER } from '$lib/model/defaults';
-  import { breakEvenCurve } from '$lib/model/economy';
+  import { breakEvenCurve, breakEvenDrawable } from '$lib/model/economy';
   import { SUPPLIERS } from '$lib/model/assumptions';
   import Sheet from '../Sheet.svelte';
   import Verdict from '../Verdict.svelte';
@@ -20,11 +21,12 @@
   const dayLabel = $derived(UI_DAY_TYPES.find((d) => d.id === b.dayType)?.label.toLowerCase() ?? '');
   const subtitle = $derived(`Thyborøn – Agger · ${dayLabel}, ${WEATHER[b.weather].label.toLowerCase()} · your scenario, ex VAT`);
 
-  const known = $derived(knownFigures(e));
-  const items = $derived(investmentItems(e.investment));
-  const prices = $derived(priceRows(b));
+  const estimated = $derived(estimates(e, b));
+  const prices = $derived(priceInputs(b));
+  const allKnown = $derived(prices.every((f) => f.known));
   const business = $derived(businessCase(e));
   const bothKnown = $derived(b.batteryPrice_eurPerKWh !== null && b.dieselPrice_krPerL !== null);
+  const drawable = $derived(breakEvenDrawable(b));
 
   // --- Break-even chart: x = battery price, y = the diesel price that pays back in the loan period ---
   const FROM = 300;
@@ -45,8 +47,8 @@
   const last = $derived(curve.at(-1));
 
   const noteKeys: Note[] = [
-    { n: 1, text: "Investment: the group's v2 spreadsheet" },
-    { n: 2, text: 'Break-even: net investment ÷ 15 years' },
+    { n: 1, text: 'Estimates: onboard daily log, Oct 2026; CO₂: Energistyrelsen' },
+    { n: 2, text: 'Break-even: net investment ÷ loan years' },
     { n: 3, text: 'Suppliers: Zinus and Alpitronic data' }
   ];
 </script>
@@ -57,6 +59,7 @@
       <div class:unknown={!f.known}>
         <dt>{f.label}</dt>
         <dd>{f.value}</dd>
+        {#if f.basis}<dd class="basis">{f.basis}</dd>{/if}
       </div>
     {/each}
   </dl>
@@ -70,38 +73,43 @@
   <div class="economy">
     <div class="top">
       <section class="know" aria-labelledby="ec-know">
-        <h2 id="ec-know" class="lbl">What we know</h2>
-        {@render rows(known)}
-        <h3 class="lbl">Investment, v2 assumptions<sup class="ref">1</sup></h3>
-        {@render rows(items, 'small')}
-        <h2 class="lbl second">{bothKnown ? 'Prices' : "What we don't know yet"}</h2>
-        {@render rows(prices)}
+        <h2 id="ec-know" class="lbl">Estimates<sup class="ref">1</sup></h2>
+        <p class="lead">They need no price. None is measured over a whole year, so each says what it is worked out from.</p>
+        {@render rows(estimated)}
+      </section>
+
+      <section class="inputs" aria-labelledby="ec-inputs">
+        <h2 id="ec-inputs" class="lbl">{allKnown ? 'Prices' : "What we don't know yet"}</h2>
+        <p class="lead">
+          {#if allKnown}Every price the business case needs.{:else}A business case needs these prices. Without a source we can't stand by a number, so each one says who can tell us.{/if}
+        </p>
+        {@render rows(prices, 'small')}
       </section>
 
       <section class="case" aria-labelledby="ec-case">
         <h2 id="ec-case" class="lbl">Business case</h2>
-        <p class="lead">
-          {#if bothKnown}With both prices known, the full case shows.{:else}Each figure waits for the battery price and the diesel price.{/if}
-        </p>
-        {@render rows(business, 'big')}
-      </section>
-
-      <section class="chart" aria-labelledby="ec-chart">
-        <h2 id="ec-chart" class="lbl">Break-even<sup class="ref">2</sup></h2>
-        <p class="lead">Diesel price needed for a {b.loanYears}-year payback, for each battery price. Prices above the line pay back in time.</p>
-        <div class="cap lbl"><span>Diesel price, kr per litre</span></div>
-        <div class="plot">
-          {#if curve.length}
+        <p class="lead">{e.unknown.length ? "Each figure waits for the prices we don't have yet." : 'Worked out from the prices beside it.'}</p>
+        {@render rows(business)}
+        <h2 class="lbl second">Break-even<sup class="ref">2</sup></h2>
+        {#if curve.length}
+          <p class="lead">Diesel price needed for a {b.loanYears}-year payback, for each battery price. Prices above the line pay back in time.</p>
+          <div class="cap lbl"><span>Diesel price, kr per litre</span></div>
+          <div class="plot">
             <LineChart {series} x={xAxis} y={yAxis} {marker} label="The diesel price needed for a {b.loanYears}-year payback, against the battery price" />
-          {:else}
-            <p class="empty">No break-even line: this scenario invests nothing or saves no diesel.</p>
-          {/if}
-        </div>
-        <p class="xlabel lbl">Battery price, € per kWh</p>
-        <p class="note">
-          {#if first && last}The line runs from {num(first.dieselPrice_krPerL, 1)} kr per litre at €{num(first.batteryPrice_eurPerKWh)} per kWh to {num(last.dieselPrice_krPerL, 1)} kr per litre at €{num(last.batteryPrice_eurPerKWh)}.{/if}
-          {#if !bothKnown}Both prices are unknown, so there is no marker.{/if}
-        </p>
+          </div>
+          <p class="xlabel lbl">Battery price, € per kWh</p>
+          <p class="note">
+            {#if first && last}The line runs from {num(first.dieselPrice_krPerL, 1)} kr per litre at €{num(first.batteryPrice_eurPerKWh)} per kWh to {num(last.dieselPrice_krPerL, 1)} kr per litre at €{num(last.batteryPrice_eurPerKWh)}.{/if}
+            {#if !bothKnown}Without both prices there is no marker.{/if}
+          </p>
+        {:else if drawable}
+          <p class="note">No break-even line: this scenario invests nothing or saves no diesel.</p>
+        {:else}
+          <p class="note">
+            Not drawn yet. Once everything but the battery and diesel prices has a source, it shows the diesel price needed to pay the investment
+            back within the loan, for each battery price.
+          </p>
+        {/if}
       </section>
     </div>
 
@@ -134,7 +142,7 @@
 
   .top {
     display: grid;
-    grid-template-columns: 29% 28% minmax(0, 1fr);
+    grid-template-columns: 28% 36% minmax(0, 1fr);
     min-height: 0;
   }
 
@@ -216,34 +224,35 @@
     color: var(--ink-2);
   }
 
+  /* An estimate's basis: its own line under the label and the figure. */
+  dl > div:has(.basis) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  dd.basis {
+    flex-basis: 100%;
+    text-align: left;
+    font-size: 0.71875rem;
+    font-weight: 400;
+    line-height: 1.25;
+    color: var(--ink-2);
+    font-variant-numeric: normal;
+  }
+
   dl.small > div {
     padding: 0.125rem 0;
     font-size: 0.78125rem;
   }
 
-  dl.big > div {
+  /* The business case on top, the break-even below it taking what is left. */
+  .case {
+    display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 0.0625rem;
-    padding: 0.4375rem 0;
   }
 
-  dl.big dt {
-    font-size: 0.78125rem;
-  }
-
-  dl.big dd {
-    text-align: left;
-    font-size: 1.125rem;
-  }
-
-  dl.big .unknown dd {
-    font-size: 0.9375rem;
-  }
-
-  .chart {
-    display: grid;
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+  .case .plot {
+    flex: 1 1 auto;
   }
 
   .cap {
@@ -258,7 +267,7 @@
 
   .plot {
     position: relative;
-    min-height: 0;
+    min-height: 6rem;
   }
 
   .xlabel {
@@ -269,7 +278,6 @@
     color: var(--ink-2);
   }
 
-  .empty,
   .note {
     margin: 0.25rem 0 0;
     font-size: 0.75rem;

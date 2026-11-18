@@ -66,12 +66,15 @@ node scripts/screenshot.mjs <waitMs> <w> <h> <url> <out.png> [<url> <out.png> â€
 | [docs/backlog.md](docs/backlog.md) | see the bugs, changes, ideas and missing numbers the group has noted |
 
 [CLAUDE.md](CLAUDE.md) is the short version for AI coding assistants. Every number the model uses is in
-`src/lib/model/defaults.ts`, each with its source. Three are still unknown and are `null` there, so the
-simulator shows "Unknown" until you fill them in:
+`src/lib/model/defaults.ts`, each with its source. A number without a source stays `null` there, and the
+simulator shows "Unknown" until you fill it in with one:
 
-- `batteryPrice_eurPerKWh`: the price of the battery.
-- `dieselPrice_krPerL`: the price of diesel.
+- every price in the economy: the battery, diesel and electricity prices, the equipment, the grid connection and
+  charges (NOE decides the level; its prices per level are in `NOE_2026`), O&M, battery life, contingency, grant
+  and loan terms. The Economy sheet lists them, each with who can supply it;
 - `fuelTank_L`: the volume of the fuel tank.
+
+Put the source in the comment next to the number, and in `assumptions.ts`.
 
 ## The map
 

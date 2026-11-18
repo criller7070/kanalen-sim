@@ -49,6 +49,54 @@ describe('assumptions', () => {
     expect(byKey('maxAddedWeight_t')!.value).toContain('6 t');
   });
 
+  it("grid prices wait for NOE's level and size; the source lists NOE's prices by level; N1 is gone", () => {
+    for (const key of ['gridConnection_krPerMVA', 'gridPowerCharge_krPerKW']) {
+      expect(byKey(key), key).toMatchObject({ status: 'unknown', confirmWith: 'NOE', value: 'Unknown – no source yet' });
+      expect(byKey(key)!.source, key).toMatch(/NOE Net.*A-lav.*B-høj/);
+    }
+    expect(JSON.stringify(ASSUMPTIONS)).not.toMatch(/\bN1\b/);
+  });
+
+  it('no economy price without a source: each reads Unknown and says who can supply it', () => {
+    const prices = [
+      'batteryPrice_eurPerKWh',
+      'dieselPrice_krPerL',
+      'shoreCharger_mkr',
+      'receiver_mkr',
+      'dcdc_eurPerKW',
+      'shipIntegration_mkr',
+      'gridConnection_krPerMVA',
+      'transformer_mkr',
+      'cableLength_m',
+      'contingency_pct',
+      'grant_pct',
+      'elPrice_krPerKWh',
+      'gridPowerCharge_krPerKW',
+      'om_pct',
+      'gensetMaint_krPerKWh',
+      'interest_pct',
+      'batteryLife_years'
+    ];
+    for (const key of prices) {
+      expect(byKey(key), key).toMatchObject({ status: 'unknown', value: 'Unknown – no source yet' });
+      expect(byKey(key)!.confirmWith, key).toBeTruthy();
+    }
+  });
+
+  it('the factors the estimates use have sources: Energistyrelsen for CO₂, Nationalbanken for the euro', () => {
+    expect(byKey('co2Diesel_kgPerL')).toMatchObject({ status: 'source' });
+    expect(byKey('co2Diesel_kgPerL')!.source).toMatch(/Energistyrelsen.*Energistyrelsen/);
+    expect(byKey('co2Diesel_kgPerL')!.value).toBe('2.64 kg per litre of diesel · 69.3 g per kWh from the grid (West Denmark, 2026)');
+    expect(byKey('eurToDkk')).toMatchObject({ status: 'source', value: '1 € = 7.46038 kr' });
+    expect(byKey('eurToDkk')!.source).toMatch(/Nationalbank/);
+  });
+
+  it("today's yearly diesel is an estimate scaled up from 27 days of October 2026, not a measured year", () => {
+    expect(byKey('baselineDiesel_L')).toMatchObject({ status: 'assumption', confirmWith: 'the operator' });
+    expect(byKey('baselineDiesel_L')!.source).toMatch(/27 days of October 2026, scaled to a year/);
+    expect(FORMULAS.map((f) => f.formula).join(' ')).not.toMatch(/measured baseline/);
+  });
+
   it('only the assumptions say who to confirm them with', () => {
     for (const a of ASSUMPTIONS) if (a.confirmWith) expect(['assumption', 'unknown']).toContain(a.status);
     expect(byKey('installFactor')!.confirmWith).toBeDefined();

@@ -13,7 +13,7 @@ export type Summary = {
   /** Share of the day's energy on battery, 0–1. */
   share: number;
   dieselPerDay_L: number;
-  /** On the economy's measured basis (today = the measured 168,000 l), not the simulated year. */
+  /** On the economy's basis (today = the estimated 168,000 l), not the simulated year. */
   dieselPerYear_L: number;
   added_t: number;
   draught_m: number;
@@ -56,7 +56,7 @@ export type Difference = { label: string; a: string; b: string; delta: string; n
 /**
  * The difference line, B against A. Each figure is rounded as shown, and the change is worked out from the
  * rounded figures, so "6 % → 100 %" always reads "+94 pp". Equal figures read "no change". Diesel per day is the
- * simulated day; diesel per year is on the economy's measured basis, rounded to 1,000 l like the verdict's.
+ * simulated day; diesel per year is on the economy's basis, rounded to 1,000 l like the verdict's.
  */
 export function differences(a: Summary, b: Summary): Difference[] {
   const row = (label: string, x: number, y: number, show: (n: number) => string, change: (d: number) => string, round: (n: number) => number): Difference => {
@@ -68,14 +68,14 @@ export function differences(a: Summary, b: Summary): Difference[] {
   const tenth = (n: number) => Math.round(n * 10) / 10;
   const mm = (n: number) => Math.round(n * 1000) / 1000;
   const litres = (n: number) => `${num(n)} l`;
-  /** The yearly diesel scales the 168,000 l measured at today's speed, so at any other speed it no longer matches the per-day row. */
-  const measuredAt = DEFAULTS.cruiseSpeed_kn;
-  const yearlyNote = a.speed_kn !== measuredAt || b.speed_kn !== measuredAt ? `measured at today's ${num(measuredAt, 1)} kn timetable` : undefined;
+  /** The yearly diesel scales the 168,000 l logged at today's speed, so at any other speed it no longer matches the per-day row. */
+  const loggedAt = DEFAULTS.cruiseSpeed_kn;
+  const yearlyNote = a.speed_kn !== loggedAt || b.speed_kn !== loggedAt ? `logged at today's ${num(loggedAt, 1)} kn timetable` : undefined;
 
   return [
     row(`On battery (${b.day})`, sharePct(a.share, a.dieselPerDay_L), sharePct(b.share, b.dieselPerDay_L), (n) => `${num(n)} %`, (d) => signed(d, (n) => `${num(n)} pp`), whole),
     row('Diesel per day', a.dieselPerDay_L, b.dieselPerDay_L, litres, (d) => signed(d, litres), whole),
-    { ...row(`Diesel per year (from the measured ${litres(DEFAULTS.baselineDiesel_L)})`, a.dieselPerYear_L, b.dieselPerYear_L, litres, (d) => signed(d, litres), roundLitres), note: yearlyNote },
+    { ...row(`Diesel per year (from the estimated ${litres(DEFAULTS.baselineDiesel_L)})`, a.dieselPerYear_L, b.dieselPerYear_L, litres, (d) => signed(d, litres), roundLitres), note: yearlyNote },
     row('Added weight', a.added_t, b.added_t, (n) => `${num(n, 1)} t`, (d) => signed(d, (n) => `${num(n, 1)} t`), tenth),
     row('Draught', a.draught_m, b.draught_m, (n) => `${num(n, 3)} m`, (d) => signed(d * 100, (n) => `${num(n, 1)} cm`), mm),
     row('Lowest battery', a.lowest_pct, b.lowest_pct, (n) => `${num(n)} %`, (d) => signed(d, (n) => `${num(n)} pp`), whole),

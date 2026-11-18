@@ -3,7 +3,7 @@
  * and how sure we are. Values are read from `defaults.ts`, so the list cannot drift from the model; only the
  * wording of the source lives here.
  */
-import { DEFAULTS, MODULES, NM_M, SHIP, TIMETABLE, WEATHER, ZPP800, TODAY } from './defaults';
+import { BASELINE_LOG, DEFAULTS, MODULES, NM_M, NOE_2026, SHIP, TIMETABLE, WEATHER, ZPP800, TODAY } from './defaults';
 
 /** The sections of the sheet, in order. */
 export const GROUPS = ['Sailing', 'Battery', 'Charging', "Timetable and today's fuel", 'Weight and draught', 'Economy, ex VAT', 'Emergency'] as const;
@@ -39,7 +39,20 @@ const SPEC = 'Drive: Kanalan teknisk specifikation';
 const LEMVIG = 'Lemvig Kommune Q&A, 3 Nov 2026 (ferry manager)';
 const ONBOARD = 'Onboard visit 28 Oct 2026 (via the v2 brief)';
 const V2 = "The group's v2 brief and spreadsheet";
-const N1 = 'N1 prices 2026';
+const NOE = 'NOE Net, the grid company at Thyborøn: price sheets from 1 Jan 2026';
+const ENS_STANDARD = 'Energistyrelsen: standard assumptions of 2 Mar 2026';
+const ENS_EL = "Energistyrelsen's electricity emission factor 2025–2035 (24 Sep 2025)";
+const ECONOMY = 'Economy, ex VAT';
+
+/**
+ * A price the business case needs. While it is null in defaults.ts it reads "Unknown – no source yet" and says who can
+ * supply it; once it has a number, that number shows (and `source` must then name where it came from).
+ */
+function price(group: Group, key: string, label: string, values: (number | null)[], show: (v: number[]) => string, who: string, source: string): Assumption {
+  return values.every((v) => v !== null)
+    ? { group, key, label, value: show(values as number[]), source, status: 'source' }
+    : { group, key, label, value: 'Unknown – no source yet', source, status: 'unknown', confirmWith: who };
+}
 
 export const ASSUMPTIONS: Assumption[] = [
   // --- Sailing ---
@@ -115,15 +128,7 @@ export const ASSUMPTIONS: Assumption[] = [
   },
   { group: 'Battery', key: 'socMin_pct', label: 'Lowest charge used', value: `${p.socMin_pct} % (below it the diesel generators take over)`, source: `${V2}: 10–90 % usable window`, status: 'source' },
   { group: 'Battery', key: 'socMax_pct', label: 'Highest charge used', value: `${p.socMax_pct} %`, source: `${V2}: 10–90 % usable window`, status: 'source' },
-  {
-    group: 'Battery',
-    key: 'batteryLife_years',
-    label: 'Battery life before replacement',
-    value: `${p.batteryLife_years} years`,
-    source: V2,
-    status: 'assumption',
-    confirmWith: 'the battery supplier'
-  },
+  price('Battery', 'batteryLife_years', 'Battery life before replacement', [p.batteryLife_years], ([v]) => `${v} years`, 'Corvus', 'No source yet'),
 
   // --- Charging ---
   {
@@ -201,8 +206,9 @@ export const ASSUMPTIONS: Assumption[] = [
     key: 'baselineDiesel_L',
     label: 'Diesel and energy today',
     value: `${thousands(p.baselineDiesel_L)} l and ${thousands(p.baselineEnergy_MWh)} MWh a year`,
-    source: `${ONBOARD}: daily log October 2026 × 365/27`,
-    status: 'measured'
+    source: `${ONBOARD}: daily log, ${BASELINE_LOG.days} days of ${BASELINE_LOG.period}, scaled to a year. Not a measured year`,
+    status: 'assumption',
+    confirmWith: 'the operator'
   },
   { group: "Timetable and today's fuel", key: 'litresPerKWh', label: 'Diesel per kWh from the generators', value: `${p.litresPerKWh} l/kWh`, source: ONBOARD, status: 'measured' },
 
@@ -223,48 +229,57 @@ export const ASSUMPTIONS: Assumption[] = [
   { group: 'Weight and draught', key: 'maxPayload_t', label: 'Payload', value: `About ${p.maxPayload_t} t`, source: LEMVIG, status: 'source' },
   { group: 'Weight and draught', key: 'trimWater_t', label: 'Trim water', value: `About ${SHIP.trimWater_t} t, only shifted between tanks, never a saving`, source: LEMVIG, status: 'source' },
 
-  // --- Economy (all ex VAT) ---
-  { group: 'Economy, ex VAT', key: 'batteryPrice_eurPerKWh', label: 'Battery price', value: 'Unknown – not yet obtained', source: 'No quote yet', status: 'unknown', confirmWith: 'the battery supplier' },
+  // --- Economy (all ex VAT). A price is "Unknown" until it has a source (CLAUDE.md rule 2). ---
+  { group: ECONOMY, key: 'carsPerYear', label: 'Cars a year', value: thousands(p.carsPerYear), source: LEMVIG, status: 'source' },
   {
-    group: 'Economy, ex VAT',
-    key: 'dieselPrice_krPerL',
-    label: 'Diesel price the operator pays',
-    value: 'Unknown – not yet obtained',
-    source: 'Ask the operator',
-    status: 'unknown',
-    confirmWith: 'the operator'
-  },
-  { group: 'Economy, ex VAT', key: 'shipIntegration_mkr', label: 'Ship integration, yard and class', value: mkr(p.shipIntegration_mkr), source: V2, status: 'assumption', confirmWith: 'the yard' },
-  { group: 'Economy, ex VAT', key: 'dcdc_eurPerKW', label: 'Onboard DC/DC converter', value: `€${p.dcdc_eurPerKW} per kW × ${p.dcdc_kW} kW`, source: V2, status: 'assumption', confirmWith: 'the charger supplier' },
-  { group: 'Economy, ex VAT', key: 'receiver_mkr', label: 'Onboard receiver for the connector', value: mkr(p.receiver_mkr), source: V2, status: 'assumption', confirmWith: 'Zinus' },
-  { group: 'Economy, ex VAT', key: 'shoreCharger_mkr', label: 'Connector tower and 1 MW shore charger', value: mkr(p.shoreCharger_mkr), source: `${V2}; the Zinus price is not published`, status: 'assumption', confirmWith: 'Zinus' },
-  {
-    group: 'Economy, ex VAT',
-    key: 'gridConnection_krPerMVA',
-    label: 'Grid connection',
-    value: `${thousands(p.gridConnection_krPerMVA)} kr per MVA × ${p.gridConnection_MVA} MVA`,
-    source: N1,
+    group: ECONOMY,
+    key: 'co2Diesel_kgPerL',
+    label: 'CO₂ factors',
+    value: `${num(p.co2Diesel_kgPerL)} kg per litre of diesel · ${num(p.co2Grid_kgPerKWh * 1000, 1)} g per kWh from the grid (West Denmark, 2026)`,
+    source: `${ENS_STANDARD} (0.267 kg per kWh × 9.87 kWh per litre); ${ENS_EL}`,
     status: 'source'
   },
-  { group: 'Economy, ex VAT', key: 'transformer_mkr', label: 'Own transformer', value: mkr(p.transformer_mkr), source: V2, status: 'assumption', confirmWith: 'N1' },
-  { group: 'Economy, ex VAT', key: 'cableLength_m', label: 'Cable from the grid to the tower', value: `${p.cableLength_m} m at ${p.cable_krPerM} kr per m`, source: V2, status: 'assumption', confirmWith: 'N1' },
-  { group: 'Economy, ex VAT', key: 'contingency_pct', label: 'Contingency on the investment', value: `${p.contingency_pct} %`, source: V2, status: 'assumption' },
-  { group: 'Economy, ex VAT', key: 'grant_pct', label: 'Expected grant', value: `${p.grant_pct} %`, source: V2, status: 'assumption', confirmWith: 'Lemvig Kommune' },
-  { group: 'Economy, ex VAT', key: 'elPrice_krPerKWh', label: 'Electricity, all-in', value: `${p.elPrice_krPerKWh} kr/kWh`, source: V2, status: 'assumption', confirmWith: 'N1' },
-  {
-    group: 'Economy, ex VAT',
-    key: 'gridPowerCharge_krPerKW',
-    label: 'Grid power charge',
-    value: `${p.gridPowerCharge_krPerKW} kr per kW a year + ${thousands(p.gridSubscription_kr)} kr subscription`,
-    source: N1,
-    status: 'source'
-  },
-  { group: 'Economy, ex VAT', key: 'gensetMaint_krPerKWh', label: 'Generator maintenance avoided', value: `${p.gensetMaint_krPerKWh} kr per kWh`, source: V2, status: 'assumption' },
-  { group: 'Economy, ex VAT', key: 'om_pct', label: 'Yearly operation and maintenance', value: `${p.om_pct} % of battery, charger and transformer`, source: V2, status: 'assumption' },
-  { group: 'Economy, ex VAT', key: 'interest_pct', label: 'Loan', value: `${p.interest_pct} % over ${p.loanYears} years`, source: V2, status: 'assumption', confirmWith: 'Lemvig Kommune' },
-  { group: 'Economy, ex VAT', key: 'carsPerYear', label: 'Cars a year', value: thousands(p.carsPerYear), source: LEMVIG, status: 'source' },
-  { group: 'Economy, ex VAT', key: 'co2Diesel_kgPerL', label: 'CO₂ factors', value: `${p.co2Diesel_kgPerL} kg per litre of diesel · ${p.co2Grid_kgPerKWh} kg per kWh from the grid`, source: V2, status: 'assumption' },
-  { group: 'Economy, ex VAT', key: 'eurToDkk', label: 'Exchange rate', value: `1 € = ${p.eurToDkk} kr`, source: V2, status: 'source' },
+  { group: ECONOMY, key: 'eurToDkk', label: 'Exchange rate', value: `1 € = ${p.eurToDkk} kr`, source: "Danmarks Nationalbank: the krone's central rate", status: 'source' },
+  price(ECONOMY, 'batteryPrice_eurPerKWh', 'Battery price', [p.batteryPrice_eurPerKWh], ([v]) => `€${v} per kWh`, 'Corvus', 'No quote yet'),
+  price(ECONOMY, 'dieselPrice_krPerL', 'Diesel price the operator pays', [p.dieselPrice_krPerL], ([v]) => `${v} kr per litre`, 'the operator', 'Not yet obtained'),
+  price(ECONOMY, 'shoreCharger_mkr', 'Connector tower and shore charger', [p.shoreCharger_mkr], ([v]) => mkr(v), 'Zinus and Alpitronic', 'Not published by Zinus or Alpitronic'),
+  price(ECONOMY, 'receiver_mkr', 'Onboard receiver for the connector', [p.receiver_mkr], ([v]) => mkr(v), 'Zinus', 'Not published by Zinus'),
+  price(ECONOMY, 'dcdc_eurPerKW', 'Onboard DC/DC converter', [p.dcdc_eurPerKW, p.dcdc_kW], ([v, kW]) => `€${v} per kW × ${kW} kW`, 'the charger supplier', 'No source yet: neither the size nor the price'),
+  price(ECONOMY, 'shipIntegration_mkr', 'Ship integration, yard and class', [p.shipIntegration_mkr], ([v]) => mkr(v), 'the yard', 'No source yet'),
+  price(
+    ECONOMY,
+    'gridConnection_krPerMVA',
+    'Grid connection',
+    [p.gridConnection_krPerMVA, p.gridConnection_MVA],
+    ([v, mva]) => `${thousands(v)} kr per MVA × ${mva} MVA`,
+    'NOE',
+    `${NOE}, by level: A-lav ${thousands(NOE_2026.connection.aLav_krPerMVA)} kr per MVA, B-høj ${thousands(NOE_2026.connection.bHoej_krPerA)} kr per A, B-lav ${thousands(NOE_2026.connection.bLav_krPerA)} kr per A. NOE decides the level and the size; we don't know them yet`
+  ),
+  price(ECONOMY, 'transformer_mkr', 'Transformer, if one is needed', [p.transformer_mkr], ([v]) => mkr(v), 'NOE', 'No source: whether one is needed depends on the connection NOE offers'),
+  price(
+    ECONOMY,
+    'cableLength_m',
+    'Cable from the grid to the tower',
+    [p.cableLength_m, p.cable_krPerM],
+    ([m, perM]) => `${m} m at ${perM} kr per m`,
+    'NOE',
+    'No source: the length and the price depend on where NOE connects'
+  ),
+  price(ECONOMY, 'contingency_pct', 'Contingency on the investment', [p.contingency_pct], ([v]) => `${v} %`, 'the group', 'No source yet'),
+  price(ECONOMY, 'grant_pct', 'Grant', [p.grant_pct], ([v]) => `${v} %`, 'Lemvig Kommune', 'No source yet'),
+  price(ECONOMY, 'elPrice_krPerKWh', 'Electricity price, all-in', [p.elPrice_krPerKWh], ([v]) => `${v} kr per kWh`, 'the supplier and NOE', 'No source yet: supplier, NOE tariffs and taxes'),
+  price(
+    ECONOMY,
+    'gridPowerCharge_krPerKW',
+    'Grid charges a year',
+    [p.gridPowerCharge_krPerKW, p.gridSubscription_kr],
+    ([v, sub]) => `${v} kr per kW a year + ${thousands(sub)} kr subscription`,
+    'NOE',
+    `${NOE}, by level: power charge A-lav ${NOE_2026.powerCharge_krPerKW.aLav}, B-høj ${NOE_2026.powerCharge_krPerKW.bHoej} kr per kW a year; subscription A-lav ${thousands(NOE_2026.subscription_kr.aLav)}, B-høj ${thousands(NOE_2026.subscription_kr.bHoej)}, B-lav ${thousands(NOE_2026.subscription_kr.bLav)} kr a year. It depends on the level NOE decides`
+  ),
+  price(ECONOMY, 'om_pct', 'Yearly operation and maintenance', [p.om_pct], ([v]) => `${v} % of battery, charger and transformer`, 'the suppliers', 'No source yet'),
+  price(ECONOMY, 'gensetMaint_krPerKWh', 'Generator maintenance saved', [p.gensetMaint_krPerKWh], ([v]) => `${v} kr per kWh`, 'the operator', 'No source yet'),
+  price(ECONOMY, 'interest_pct', 'Loan terms', [p.interest_pct, p.loanYears], ([r, y]) => `${r} % over ${y} years`, 'Lemvig Kommune', 'No source yet'),
 
   // --- Emergency ---
   {
@@ -379,7 +394,7 @@ export const FORMULAS: Formula[] = [
   },
   {
     name: 'Share on battery',
-    formula: '1 − diesel energy ÷ the day\'s energy; diesel saved a year = the measured baseline litres × the share of the year',
+    formula: `1 − diesel energy ÷ the day's energy; diesel saved a year = today's ${thousands(p.baselineDiesel_L)} l (${BASELINE_LOG.days} days of ${BASELINE_LOG.period}, scaled to a year) × the share of the year`,
     where: 'day.ts, economy.ts'
   },
   {
@@ -397,7 +412,7 @@ export const LIMITATIONS: string[] = [
   'The timetable is fixed. A late arrival delays the next departure and the ferry never catches up.',
   "Weight and draught are approximate: one installation factor and one tonnes-per-centimetre figure. This is not a naval-architecture assessment.",
   'The year is the day types weighted by their days; the non-stop days are an assumption.',
-  'The economy is ex VAT and uses the group\'s v2 assumptions for everything but the measured diesel and energy baseline. The battery price and the diesel price are unknown.',
+  `The economy is ex VAT. Today's diesel and energy a year are ${BASELINE_LOG.days} days of ${BASELINE_LOG.period} scaled to a year, not a measured year, so diesel saved, CO₂ and grid energy are estimates. No price has a source yet, so every kroner figure reads "Unknown".`,
   "The depth along the route is the sea chart's elevation model, not a survey, and is not corrected for water level."
 ];
 

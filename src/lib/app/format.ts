@@ -2,8 +2,9 @@
 import { formatClock, type ScheduleRow } from '../model/schedule';
 import { formatTime, MIN_PER_DAY } from '../model/timetable';
 import type { LiveState } from '../model/day';
-import type { Economy, Investment } from '../model/economy';
-import type { Params } from '../model/defaults';
+import type { Economy } from '../model/economy';
+import { ASSUMPTIONS } from '../model/assumptions';
+import { BASELINE_LOG, type Params } from '../model/defaults';
 import type { Emergency, LegalCheck } from '../model/emergency';
 
 export function num(x: number, decimals = 0): string {
@@ -144,6 +145,8 @@ export interface Figure {
   label: string;
   value: string;
   known: boolean;
+  /** For an estimate: what it is worked out from, in one short line. */
+  basis?: string;
 }
 
 const figure = (label: string, x: number | null, f: (n: number) => string, reason: string): Figure => ({
@@ -152,14 +155,14 @@ const figure = (label: string, x: number | null, f: (n: number) => string, reaso
   known: x !== null && Number.isFinite(x)
 });
 
-/** What a business-case figure is waiting for: "needs battery and diesel price", or just one of them. */
+/** What a business-case figure is waiting for: the one or two missing inputs by name, otherwise all the prices. */
 function needs(e: Economy): string {
-  const names = e.unknown.map((u) => (u === 'battery price' ? 'battery' : 'diesel'));
-  return `needs ${names.length ? names.join(' and ') : 'battery and diesel'} price`;
+  if (e.unknown.length === 0 || e.unknown.length > 2) return 'no sourced prices yet';
+  return `needs the ${e.unknown.join(' and ')}`;
 }
 
 /**
- * The business case (spec §9): each figure, or "Unknown – needs battery and diesel price" while a price is missing.
+ * The business case (spec §9): each figure, or "Unknown – …" while an input has no source.
  * A scenario that saves nothing has an infinite payback, which reads "Does not pay back", never a number.
  */
 export function businessCase(e: Economy): Figure[] {
@@ -182,38 +185,75 @@ export function roundLitres(n: number): number {
   return Math.round(n / 1000) * 1000;
 }
 
-/** What the sheet can say without either price: litres, CO₂, grid energy, electricity, and the charging side's investment. */
-export function knownFigures(e: Economy): Figure[] {
-  const known = (label: string, value: string): Figure => ({ label, value, known: true });
+const roundTo = (x: number, step: number) => Math.round(x / step) * step;
+
+/** The year's share on battery as a whole percent that never reads 100 while diesel is still used (as the verdict). */
+const onBatteryPct = (share: number) => (share >= 1 ? 100 : Math.min(99, Math.round(share * 100)));
+
+/**
+ * What the sheet can say without any price. None of it is measured over a year: today's yearly diesel and energy are a
+ * logged month scaled up (`BASELINE_LOG`). So each figure is rounded to what it can carry and says what it is worked out
+ * from.
+ */
+export function estimates(e: Economy, p: Params): Figure[] {
+  const share = `${onBatteryPct(e.electricShare)} %`;
+  const estimate = (label: string, value: string, basis: string): Figure => ({ label, value, known: true, basis });
   return [
-    known('Diesel saved a year', `${num(roundLitres(e.dieselAvoided_L))} l`),
-    known('CO₂ saved a year', `${num(e.co2Saved_t)} t`),
-    known('Electricity from the grid', `${num(e.grid_MWh)} MWh a year`),
-    known('Electricity cost', `${kr(e.electricity_kr)} a year`),
-    known('Investment excluding the battery, before contingency and grant', kr(e.investment.excludingBattery_kr))
+    estimate(
+      'Diesel saved a year',
+      `${num(roundLitres(e.dieselAvoided_L))} l`,
+      `Today's ${num(p.baselineDiesel_L)} l a year (${BASELINE_LOG.days} days of ${BASELINE_LOG.period}, scaled up) × ${share} of the year on battery`
+    ),
+    estimate(
+      'CO₂ saved a year',
+      `${num(roundTo(e.co2Saved_t, 10))} t`,
+      `${num(p.co2Diesel_kgPerL, 2)} kg per litre of diesel, less ${num(p.co2Grid_kgPerKWh * 1000, 1)} g per kWh from the grid (Energistyrelsen)`
+    ),
+    estimate(
+      'Electricity from the grid',
+      `${num(roundTo(e.grid_MWh, 10))} MWh a year`,
+      `Today's ${num(p.baselineEnergy_MWh)} MWh a year × ${share} ÷ ${num(p.chargeEfficiency * 100)} % charging efficiency (assumed)`
+    )
   ];
 }
 
-/** The investment lines (v2 assumptions) with the battery first, which stays unknown without its price. */
-export function investmentItems(inv: Investment): Figure[] {
-  const item = (label: string, x: number): Figure => ({ label, value: kr(x), known: true });
-  return [
-    figure('Battery', inv.battery_kr, kr, 'battery price'),
-    item('Ship integration', inv.shipIntegration_kr),
-    item('DC/DC converter', inv.dcdc_kr),
-    item('Onboard receiver', inv.receiver_kr),
-    item('Connector tower and shore charger', inv.shoreCharger_kr),
-    item('Grid connection', inv.gridConnection_kr),
-    item('Transformer', inv.transformer_kr),
-    item('Cable to the tower', inv.cable_kr)
-  ];
-}
+/** Who can supply a value, from the assumptions list, so it is written in one place. */
+const askFor = (key: keyof Params) => ASSUMPTIONS.find((a) => a.key === key)?.confirmWith ?? 'the group';
 
-/** The two prices the group does not have yet, each "Unknown – not yet obtained" until `defaults.ts` holds a number. */
-export function priceRows(p: Params): Figure[] {
-  const euro = (v: number) => `€${num(v, v % 1 ? 2 : 0)} per kWh`;
-  const perLitre = (v: number) => `${num(v, v % 1 ? 2 : 0)} kr per litre`;
-  return [figure('Battery price', p.batteryPrice_eurPerKWh, euro, 'not yet obtained'), figure('Diesel price the operator pays', p.dieselPrice_krPerL, perLitre, 'not yet obtained')];
+const decimals = (v: number) => (Number.isInteger(v) ? 0 : 2);
+const mkr = (v: number) => `${num(v, 1)} mio. kr`;
+
+/** One price the business case needs: its label, the Params behind it (the first names who to ask), and how to print it. */
+const PRICE_INPUTS: { label: string; keys: (keyof Params)[]; show: (v: number[]) => string }[] = [
+  { label: 'Battery price', keys: ['batteryPrice_eurPerKWh'], show: ([v]) => `€${num(v, decimals(v))} per kWh` },
+  { label: 'Connector tower and charger', keys: ['shoreCharger_mkr'], show: ([v]) => mkr(v) },
+  { label: 'Onboard receiver', keys: ['receiver_mkr'], show: ([v]) => mkr(v) },
+  { label: 'DC/DC converter', keys: ['dcdc_eurPerKW', 'dcdc_kW'], show: ([v, kW]) => `€${num(v, decimals(v))} per kW × ${num(kW)} kW` },
+  { label: 'Ship integration, yard and class', keys: ['shipIntegration_mkr'], show: ([v]) => mkr(v) },
+  { label: 'Grid connection', keys: ['gridConnection_krPerMVA', 'gridConnection_MVA'], show: ([v, mva]) => `${num(v)} kr per MVA × ${num(mva, decimals(mva))} MVA` },
+  { label: 'Transformer and cable, if needed', keys: ['transformer_mkr', 'cableLength_m', 'cable_krPerM'], show: ([t, m, perM]) => `${mkr(t)} + ${num(m)} m at ${num(perM)} kr per m` },
+  { label: 'Contingency', keys: ['contingency_pct'], show: ([v]) => `${num(v, decimals(v))} %` },
+  { label: 'Grant', keys: ['grant_pct'], show: ([v]) => `${num(v, decimals(v))} %` },
+  { label: 'Diesel price the operator pays', keys: ['dieselPrice_krPerL'], show: ([v]) => `${num(v, decimals(v))} kr per litre` },
+  { label: 'Electricity price, all-in', keys: ['elPrice_krPerKWh'], show: ([v]) => `${num(v, 2)} kr per kWh` },
+  { label: 'Grid charges a year', keys: ['gridPowerCharge_krPerKW', 'gridSubscription_kr'], show: ([v, sub]) => `${num(v, 2)} kr per kW + ${num(sub)} kr` },
+  { label: 'Operation and maintenance', keys: ['om_pct'], show: ([v]) => `${num(v, decimals(v))} % a year` },
+  { label: 'Generator maintenance saved', keys: ['gensetMaint_krPerKWh'], show: ([v]) => `${num(v, 2)} kr per kWh` },
+  { label: 'Battery life', keys: ['batteryLife_years'], show: ([v]) => `${num(v)} years` },
+  { label: 'Loan terms', keys: ['interest_pct', 'loanYears'], show: ([r, y]) => `${num(r, decimals(r))} % over ${num(y)} years` }
+];
+
+/**
+ * Every price the business case needs: its value once `defaults.ts` holds a sourced number, otherwise
+ * "Unknown – ask …" with who can supply it.
+ */
+export function priceInputs(p: Params): Figure[] {
+  return PRICE_INPUTS.map(({ label, keys, show }) => {
+    const values = keys.map((k) => p[k] as number | null);
+    return values.every((v) => v !== null)
+      ? { label, value: show(values as number[]), known: true }
+      : { label, value: `Unknown – ask ${askFor(keys[0])}`, known: false };
+  });
 }
 
 /** The Emergency sheet's endurance line: hours on the fuel tank, or "Not verified" while the tank is unknown. */

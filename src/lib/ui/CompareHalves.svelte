@@ -237,7 +237,7 @@
 
   .diff {
     display: grid;
-    /* The third cell, "Diesel per year (from the measured 168,000 l)", is the one long label: wide enough for one line, so the figures line up. */
+    /* The third cell, "Diesel per year (from the estimated 168,000 l)", is the one long label: wide enough for one line, so the figures line up. */
     grid-template-columns: 6.5rem repeat(2, minmax(0, 1fr)) minmax(0, 1.8fr) repeat(5, minmax(0, 1fr));
     align-items: start;
     gap: 0 0.75rem;
