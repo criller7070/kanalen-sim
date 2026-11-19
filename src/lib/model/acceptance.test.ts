@@ -65,19 +65,19 @@ describe('acceptance (spec §7.6)', () => {
     within(y(96), 0.994, 0.003);
     within(y(120), 1, 1e-9);
   });
-  it('7. weight: today 3.125 t; 96 modules +3.12 t, +0.62 cm, 2.206 m; 80 → +2.08 t; 120 → +4.69 t; 6 t limit first broken above 140', () => {
-    within(weight(DEFAULTS).todayBattery_t, 3.125, 0.001);
+  it('7. weight, module mass only: today 2.232 t; 96 modules +2.23 t, +0.45 cm, 2.204 m; 80 → +1.49 t; 120 → +3.35 t; 6 t limit first broken at 178', () => {
+    within(weight(DEFAULTS).todayBattery_t, 2.232, 0.001);
     const w = weight(DEFAULTS);
-    within(w.newBattery_t, 6.25, 0.001);
-    within(w.added_t, 3.12, 0.02);
-    within(w.extraDraught_cm, 0.62, 0.01);
-    within(w.newDraught_m, 2.206, 0.001);
-    within(weight(mods(80)).added_t, 2.08, 0.01);
+    within(w.newBattery_t, 4.464, 0.001);
+    within(w.added_t, 2.23, 0.01);
+    within(w.extraDraught_cm, 0.45, 0.01);
+    within(w.newDraught_m, 2.204, 0.001);
+    within(weight(mods(80)).added_t, 1.49, 0.01);
     const w120 = weight(mods(120));
-    within(w120.added_t, 4.69, 0.01);
+    within(w120.added_t, 3.35, 0.01);
     expect(w120.withinWeight).toBe(true);
-    expect(weight(mods(140)).withinWeight).toBe(true);
-    expect(weight(mods(141)).withinWeight).toBe(false);
+    expect(weight(mods(177)).withinWeight).toBe(true);
+    expect(weight(mods(178)).withinWeight).toBe(false);
   });
   it('8. economy at 96 modules: no price has a source, so no kroner figure; 167,000 l saved; regression 19.29 M kr', () => {
     const e = economy(DEFAULTS);

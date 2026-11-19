@@ -223,15 +223,6 @@ export const ASSUMPTIONS: Assumption[] = [
   { group: "Timetable and today's fuel", key: 'litresPerKWh', label: 'Diesel per kWh from the generators', value: `${p.litresPerKWh} l/kWh`, source: ONBOARD, status: 'measured' },
 
   // --- Weight and draught ---
-  {
-    group: 'Weight and draught',
-    key: 'installFactor',
-    label: 'Installation factor on the module mass',
-    value: `× ${p.installFactor} (racks, cooling, cabling, fire protection)`,
-    source: 'Assumed',
-    status: 'assumption',
-    confirmWith: 'the yard or Corvus'
-  },
   { group: 'Weight and draught', key: 'tpc_tPerCm', label: 'Tonnes per cm immersion', value: `${p.tpc_tPerCm} t/cm`, source: `${LEMVIG}, the operator's figure (the Drive TPC sheet's 4.21 t/cm is not used)`, status: 'source' },
   { group: 'Weight and draught', key: 'draught_m', label: 'Draught today', value: `${p.draught_m.toFixed(2)} m`, source: `${SPEC} (the general arrangement drawing says 2.10 m summer draught)`, status: 'source' },
   { group: 'Weight and draught', key: 'maxDraught_m', label: 'Maximum draught on the route', value: `${p.maxDraught_m.toFixed(2)} m`, source: LEMVIG, status: 'source' },
@@ -421,7 +412,7 @@ export const FORMULAS: Formula[] = [
   },
   {
     name: 'Added weight and draught',
-    formula: `(new modules × ${MODULES['corvus-dolphin-power'].kg} kg − today's ${TODAY.batteryModules} × ${MODULES['pbes-power65'].kg} kg) × ${p.installFactor} installation factor; draught = ${p.draught_m.toFixed(2)} m + added tonnes ÷ ${p.tpc_tPerCm} t/cm`,
+    formula: `new modules × ${MODULES['corvus-dolphin-power'].kg} kg − today's ${TODAY.batteryModules} × ${MODULES['pbes-power65'].kg} kg, the module mass alone; draught = ${p.draught_m.toFixed(2)} m + added tonnes ÷ ${p.tpc_tPerCm} t/cm`,
     where: 'weight.ts › weight'
   }
 ];
@@ -432,7 +423,7 @@ export const LIMITATIONS: string[] = [
   `The ${p.quayPower_kW} kW drawn at the quay is an assumption from a daily log, held constant while docked.`,
   'Charging runs at constant power up to 90 %: no taper, no battery ageing, no cold or heat.',
   'The timetable is fixed. A late arrival delays the next departure and the ferry never catches up.',
-  "Weight and draught are approximate: one installation factor and one tonnes-per-centimetre figure. This is not a naval-architecture assessment.",
+  "Weight and draught are approximate: the module mass alone, with nothing added for racks or cabling, and one tonnes-per-centimetre figure. This is not a naval-architecture assessment.",
   'The year is the day types weighted by their days; the non-stop days are an assumption.',
   `The economy is ex VAT. Today's diesel and energy a year are ${BASELINE_LOG.days} days of ${BASELINE_LOG.period} scaled to a year, not a measured year, so diesel saved, CO₂ and grid energy are estimates. No price has a source yet, so every kroner figure reads "Unknown".`,
   "The depth along the route is the sea chart's elevation model, not a survey, and is not corrected for water level."

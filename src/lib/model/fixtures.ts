@@ -73,7 +73,6 @@ export const V2: Params = {
   loanYears: 15,
   carsPerYear: 60_000,
 
-  installFactor: 1.4,
   tpc_tPerCm: 5,
   draught_m: 2.1,
   maxDraught_m: 2.4,

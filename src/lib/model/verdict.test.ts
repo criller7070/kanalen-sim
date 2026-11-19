@@ -36,7 +36,7 @@ describe('verdict', () => {
   });
 
   it('over 6 t is infeasible and says which limit', () => {
-    const p = withModules(DEFAULTS, 141);
+    const p = withModules(DEFAULTS, 178);
     const v = verdict(p, simulateDay(p), weight(p));
     expect(v.state).toBe('infeasible');
     expect(v.headline).toBe('Not feasible: over the 6 t extra-weight limit');
@@ -48,7 +48,7 @@ describe('verdict', () => {
     const a = verdict(draughtOnly, simulateDay(draughtOnly), weight(draughtOnly));
     expect(a.headline).toBe('Not feasible: over the 2.40 m maximum draught');
     expect(a.broken).toEqual(['draught']);
-    const both = { ...withModules(DEFAULTS, 141), draught_m: 2.39, tpc_tPerCm: 1 };
+    const both = { ...withModules(DEFAULTS, 178), draught_m: 2.39, tpc_tPerCm: 1 };
     const b = verdict(both, simulateDay(both), weight(both));
     expect(b.headline).toBe('Not feasible: over the 6 t extra-weight limit');
     expect(b.broken).toEqual(['weight', 'draught']);
@@ -78,7 +78,7 @@ describe('warnings', () => {
   });
 
   it('over the limits: red warnings with the limit values', () => {
-    const p = { ...withModules(DEFAULTS, 141), draught_m: 2.39, tpc_tPerCm: 1 };
+    const p = { ...withModules(DEFAULTS, 178), draught_m: 2.39, tpc_tPerCm: 1 };
     const { d, w, c } = run(p);
     expect(warnings(p, d, w, c).filter((x) => x.level === 'red').map((x) => x.text)).toEqual([
       'Over the 6 t extra-weight limit',

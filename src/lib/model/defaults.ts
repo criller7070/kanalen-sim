@@ -125,7 +125,6 @@ export interface Params {
   loanYears: number | null;
 
   // 6. Weight & draught
-  installFactor: number;
   tpc_tPerCm: number;
   draught_m: number;
   maxDraught_m: number;
@@ -220,7 +219,7 @@ export const WEATHER_IDS = Object.keys(WEATHER) as WeatherId[];
 export interface ModuleType {
   name: string;
   kWh: number;
-  /** Module mass, before the installation factor. */
+  /** Module mass. A battery weighs modules × this: the modular setup adds no installation factor (the group, 18 Nov 2026). */
   kg: number;
   /** Max continuous charge rate. */
   maxC: number;
@@ -530,8 +529,6 @@ const BASE: Params = {
   loanYears: null,
 
   // --- 6. Weight & draught ---
-  /** ASSUMPTION – confirm with the yard or Corvus. Racks, cooling, cabling and fire protection on top of the module mass. */
-  installFactor: 1.4,
   /** [lemvig] Tonnes per cm immersion, from the operator (the Drive TPC sheet's 4.21 is not used). */
   tpc_tPerCm: 5,
   /** [spec] Draught today (the GA drawing says 2.10 m summer draught; the group chose the Drive figure). */

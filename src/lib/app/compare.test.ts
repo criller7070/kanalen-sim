@@ -65,9 +65,9 @@ describe('compare: Today against your scenario', () => {
     expect(differences(sum(DEFAULTS), { ...sum(DEFAULTS), speed_kn: 9 }).filter((r) => r.note)).toHaveLength(1);
   });
 
-  it('weight and draught: Today adds nothing, 96 modules add 3.1 t and 0.6 cm', () => {
-    expect(row(rows, 'Added weight')).toMatchObject({ a: '0.0 t', b: '3.1 t', delta: '+3.1 t' });
-    expect(row(rows, 'Draught')).toMatchObject({ a: '2.200 m', b: '2.206 m', delta: '+0.6 cm' });
+  it('weight and draught: Today adds nothing, 96 modules add 2.2 t and 0.4 cm', () => {
+    expect(row(rows, 'Added weight')).toMatchObject({ a: '0.0 t', b: '2.2 t', delta: '+2.2 t' });
+    expect(row(rows, 'Draught')).toMatchObject({ a: '2.200 m', b: '2.204 m', delta: '+0.4 cm' });
   });
 
   it('Today charges nothing by day and sits at its 10 % floor', () => {

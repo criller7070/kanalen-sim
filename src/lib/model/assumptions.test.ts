@@ -22,10 +22,15 @@ describe('assumptions', () => {
       'tpc_tPerCm',
       'draught_m',
       'maxDraught_m',
-      'maxAddedWeight_t',
-      'installFactor'
+      'maxAddedWeight_t'
     ])
       expect(byKey(key), key).toBeDefined();
+  });
+
+  it('the batteries are weighed by module mass alone: no installation factor anywhere on the sheet', () => {
+    expect(byKey('installFactor')).toBeUndefined();
+    const text = [...ASSUMPTIONS.map((a) => `${a.label} ${a.value}`), ...FORMULAS.map((f) => f.formula), ...LIMITATIONS].join(' ');
+    expect(text).not.toMatch(/installation factor/i);
   });
 
   it('keys are unique and every entry has a label, a value and a source', () => {
@@ -108,7 +113,7 @@ describe('assumptions', () => {
 
   it('only the assumptions say who to confirm them with', () => {
     for (const a of ASSUMPTIONS) if (a.confirmWith) expect(['assumption', 'unknown']).toContain(a.status);
-    expect(byKey('installFactor')!.confirmWith).toBeDefined();
+    expect(byKey('quayPower_kW')!.confirmWith).toBeDefined();
   });
 });
 
@@ -153,7 +158,8 @@ describe('the assumptions sheet content', () => {
     expect(text).toContain('2.5 min');
     expect(text).toContain('1.4 × capacity');
     expect(text).toContain('60 kW');
-    expect(text).toContain('× 1.4');
+    expect(text).toContain('46.5 kg');
+    expect(text).toContain('93 kg');
     expect(text).toContain('5 t/cm');
     expect(FORMULAS.length).toBeGreaterThanOrEqual(6);
   });

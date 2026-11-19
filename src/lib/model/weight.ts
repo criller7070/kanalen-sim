@@ -1,12 +1,13 @@
 /**
  * Weight & draught: what the new battery adds compared with today's, and how much deeper the ferry floats.
- * Both batteries are weighed the same way: modules × module mass × installation factor (spec §7.5).
+ * Both batteries are weighed the same way: modules × module mass. There is no installation factor: the group
+ * expects the modular setup to add little on top of the modules (18 Nov 2026).
  * The trim water (≈ 56 t) is kept constant – it is only shifted between tanks, never a weight saving.
  */
 import { MODULES, TODAY, type Params } from './defaults';
 
 export interface Weight {
-  /** New battery incl. racks, cooling and cabling (installation factor). */
+  /** New battery: its modules' mass. */
   newBattery_t: number;
   /** Today's 24 PBES modules, weighed the same way. */
   todayBattery_t: number;
@@ -27,11 +28,11 @@ export interface Weight {
   pctOfPayload: number;
 }
 
-const installed_t = (modules: number, kgPerModule: number, installFactor: number) => (modules * kgPerModule * installFactor) / 1000;
+const modules_t = (modules: number, kgPerModule: number) => (modules * kgPerModule) / 1000;
 
 export function weight(p: Params): Weight {
-  const newBattery_t = installed_t(p.batteryModules, MODULES[p.moduleType].kg, p.installFactor);
-  const todayBattery_t = installed_t(TODAY.batteryModules, MODULES[TODAY.moduleType].kg, p.installFactor);
+  const newBattery_t = modules_t(p.batteryModules, MODULES[p.moduleType].kg);
+  const todayBattery_t = modules_t(TODAY.batteryModules, MODULES[TODAY.moduleType].kg);
   const added_t = newBattery_t - todayBattery_t;
   const extraDraught_cm = p.tpc_tPerCm > 0 ? added_t / p.tpc_tPerCm : 0;
   const newDraught_m = p.draught_m + extraDraught_cm / 100;
