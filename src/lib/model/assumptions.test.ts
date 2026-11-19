@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASSUMPTIONS, assumptionsFor, FORMULAS, formulasFor, GROUPS, LIMITATIONS, NOT_REGULATORY, STATUS_LABEL, SUPPLIERS, suppliersFor } from './assumptions';
+import { ASSUMPTIONS, assumptionsFor, FORMULAS, formulasFor, GROUPS, LIMITATIONS, limitationsFor, NOT_REGULATORY, STATUS_LABEL, SUPPLIERS, suppliersFor } from './assumptions';
 import { DEFAULTS } from './defaults';
 import { applySheet, type SheetRow } from './sheet';
 
@@ -211,5 +211,17 @@ describe('assumptions with numbers from the group sheet', () => {
     expect(ASSUMPTIONS).toEqual(assumptionsFor(DEFAULTS));
     expect(FORMULAS).toEqual(formulasFor(DEFAULTS));
     expect(SUPPLIERS).toEqual(suppliersFor(DEFAULTS));
+  });
+});
+
+describe('assumptions that follow the numbers in use', () => {
+  it('a fuel tank volume from the sheet shows on its row', () => {
+    const { params, supplied } = applySheet(DEFAULTS, [{ code: 'fuelTank_L', value: 3000, source: 'Operator email', date: '' }]);
+    expect(assumptionsFor(params, supplied).find((a) => a.key === 'fuelTank_L')).toMatchObject({ value: '3,000 l', status: 'source', source: 'Operator email' });
+  });
+
+  it('the limitations name the highest charge in use', () => {
+    expect(limitationsFor({ ...DEFAULTS, socMax_pct: 80 }).join(' ')).toMatch(/up to 80 %/);
+    expect(LIMITATIONS).toEqual(limitationsFor(DEFAULTS));
   });
 });

@@ -1,6 +1,6 @@
 <!--
   The departure schedule (spec §6.3), redrawn in the drawing's language: one row per round trip, rush rows
-  tinted, the current row reversed, the lowest return tagged, the battery on return as a bar with the 10 % tick,
+  tinted, the current row reversed, the lowest return tagged, the battery on return as a bar with a tick at the window's floor,
   and what the charger puts back. Clicking a row jumps the day to that round trip's return to Thyborøn.
 -->
 <script lang="ts">
@@ -10,11 +10,13 @@
 
   interface Props {
     rows: ScheduleRow[];
+    /** The battery window's floor, where the bar's red tick goes. */
+    floor_pct: number;
     now: number;
     onpick: (t: number) => void;
   }
 
-  let { rows, now, onpick }: Props = $props();
+  let { rows, floor_pct, now, onpick }: Props = $props();
 
   const cur = $derived(currentRow(rows, now));
   const starts = $derived(dayStarts(rows));
@@ -74,7 +76,7 @@
           {/each}
           <td class="tag lbl">{i === cur ? 'Now' : r.rush ? 'Rush' : ''}</td>
           <td class="bar-c">
-            <span class="bar" class:diesel={!r.onBattery}><i style:width="{Math.max(0, Math.min(100, r.socReturn_pct))}%"></i><b></b></span>
+            <span class="bar" class:diesel={!r.onBattery}><i style:width="{Math.max(0, Math.min(100, r.socReturn_pct))}%"></i><b style:left="{floor_pct}%"></b></span>
           </td>
           <td class="pct">
             {num(r.socReturn_pct)} %{#if r.lowest}<span class="low lbl">Lowest</span>{/if}
@@ -211,10 +213,9 @@
     background: var(--amber);
   }
 
-  /* The 10 % floor. */
+  /* The window's floor (its left is set from the window in use). */
   .bar b {
     position: absolute;
-    left: 10%;
     top: -0.125rem;
     bottom: -0.125rem;
     width: 1.5px;

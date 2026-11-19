@@ -4,8 +4,8 @@
   Read-only, and nothing to do with the chosen scenario, so there is no verdict plate here.
 -->
 <script lang="ts">
-  import { GROUPS, LIMITATIONS, NOT_REGULATORY, STATUS_LABEL } from '$lib/model/assumptions';
-  import { SITE_ASSUMPTIONS, SITE_FORMULAS, SITE_SUPPLIERS } from '$lib/app/site';
+  import { GROUPS, NOT_REGULATORY, STATUS_LABEL } from '$lib/model/assumptions';
+  import { SITE_ASSUMPTIONS, SITE_FORMULAS, SITE_LIMITATIONS, SITE_SUPPLIERS } from '$lib/app/site';
   import Sheet from '../Sheet.svelte';
   import Notes, { type Note } from '../Notes.svelte';
 
@@ -87,7 +87,7 @@
       <section aria-labelledby="as-limits">
         <h2 id="as-limits" class="lbl">What the model does not do<sup class="ref">2</sup></h2>
         <ul>
-          {#each LIMITATIONS as l (l)}<li>{l}</li>{/each}
+          {#each SITE_LIMITATIONS as l (l)}<li>{l}</li>{/each}
         </ul>
       </section>
       <p class="statement"><b>{NOT_REGULATORY}</b> These are estimates for a discussion, not figures anyone has approved.</p>

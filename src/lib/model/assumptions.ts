@@ -297,9 +297,9 @@ const listFor = (p: Params): Assumption[] => [
     group: 'Emergency',
     key: 'fuelTank_L',
     label: 'Fuel tank volume',
-    value: 'Unknown – not yet obtained',
+    value: p.fuelTank_L === null ? 'Unknown – not yet obtained' : `${thousands(p.fuelTank_L)} l`,
     source: 'No figure found; the endurance reads "Not verified" until it is filled in',
-    status: 'unknown',
+    status: p.fuelTank_L === null ? 'unknown' : 'source',
     confirmWith: 'the operator'
   },
   {
@@ -460,17 +460,20 @@ export const formulasFor = (p: Params): Formula[] => [
 /** The code's own formulas: the numbers in `defaults.ts`. */
 export const FORMULAS: Formula[] = formulasFor(DEFAULTS);
 
-/** What the model does not do, so a reader knows how far to trust it. */
-export const LIMITATIONS: string[] = [
+/** What the model does not do, for the numbers `p`, so a reader knows how far to trust it. */
+export const limitationsFor = (p: Params): string[] => [
   'Energy per crossing is one figure per weather; real crossings vary with wind, current and load.',
-  `The ${DEFAULTS.quayPower_kW} kW drawn at the quay is an assumption from a daily log, held constant while docked.`,
-  'Charging runs at constant power up to 90 %: no taper, no battery ageing, no cold or heat.',
+  `The ${p.quayPower_kW} kW drawn at the quay is an assumption from a daily log, held constant while docked.`,
+  `Charging runs at constant power up to ${p.socMax_pct} %: no taper, no battery ageing, no cold or heat.`,
   'The timetable is fixed. A late arrival delays the next departure and the ferry never catches up.',
   "Weight and draught are approximate: the module mass alone, with nothing added for racks or cabling, and one tonnes-per-centimetre figure. This is not a naval-architecture assessment.",
   'The year is the day types weighted by their days; the non-stop days are an assumption.',
-  `The economy is ex VAT. Today's diesel and energy a year are ${BASELINE_LOG.days} days of ${BASELINE_LOG.period} scaled to a year, not a measured year, so diesel saved, CO₂ and grid energy are estimates. No price has a source yet, so every kroner figure reads "Unknown".`,
+  `The economy is ex VAT. Today's diesel and energy a year are ${BASELINE_LOG.days} days of ${BASELINE_LOG.period} scaled to a year, not a measured year, so diesel saved, CO₂ and grid energy are estimates. A price without a source reads "Unknown", and so does every kroner figure that needs it.`,
   "The depth along the route is the sea chart's elevation model, not a survey, and is not corrected for water level."
 ];
+
+/** The code's own limitations: the numbers in `defaults.ts`. */
+export const LIMITATIONS: string[] = limitationsFor(DEFAULTS);
 
 /** Printed on the Assumptions & sources sheet and on the Emergency sheet. */
 export const NOT_REGULATORY = 'This is not a regulatory assessment.';

@@ -78,7 +78,7 @@
           <h2 id="em-reserve" class="lbl">Battery reserve for an unscheduled crossing</h2>
           <p class="big">{reserveLine(em)}</p>
           <p class="small">
-            For an ambulance or a fire engine outside the timetable. Counted above the 10 % floor at {num(day.crossing.energy_kWh)} kWh a crossing{#if lowest}; the lowest point is the return to Thyborøn at {formatClock(lowest.arriveThyboron)}{/if}.
+            For an ambulance or a fire engine outside the timetable. Counted above the {num(b.socMin_pct)} % floor at {num(day.crossing.energy_kWh)} kWh a crossing{#if lowest}; the lowest point is the return to Thyborøn at {formatClock(lowest.arriveThyboron)}{/if}.
           </p>
         </section>
 

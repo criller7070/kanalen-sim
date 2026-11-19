@@ -107,3 +107,17 @@ google.visualization.Query.setResponse({"status":"ok","table":{"rows":[
     );
   });
 });
+
+describe('the group numbers sheet, as typed', () => {
+  const gviz = (cells: string) => `google.visualization.Query.setResponse({"status":"ok","table":{"rows":[${cells}]}});`;
+
+  it('a percentage typed with a % sign counts as the number typed', () => {
+    const text = gviz('{"c":[{"v":0.15,"f":"15%"},{"v":"Lemvig email"},null,null,null,null,null,{"v":"grant_pct"}]}');
+    expect(rowsFromGviz(text)[0].value).toBe(15);
+  });
+
+  it('a sheet whose rows carry none of the codes fails, rather than dropping every number', () => {
+    const moved = gviz('{"c":[{"v":600},{"v":"Quote"},null,null,null,null,{"v":"batteryPrice_eurPerKWh"},{"v":"Unknown"}]}');
+    expect(() => rowsFromGviz(moved)).toThrow(/^Numbers sheet:/);
+  });
+});

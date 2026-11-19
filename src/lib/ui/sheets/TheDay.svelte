@@ -121,7 +121,7 @@
           {#if panel === 'chart'}
             <DayChart day={app.dayB} rows={app.rowsB} p={b} now={clock.t} onpick={(t) => clock.seek(t)} />
           {:else}
-            <DepartureSchedule rows={app.rowsB} now={clock.t} onpick={(t) => clock.seek(t)} />
+            <DepartureSchedule rows={app.rowsB} floor_pct={b.socMin_pct} now={clock.t} onpick={(t) => clock.seek(t)} />
           {/if}
         </div>
       </section>

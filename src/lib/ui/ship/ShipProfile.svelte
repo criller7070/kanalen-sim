@@ -292,7 +292,7 @@
 
   <!-- DETAIL B: the battery rooms enlarged -->
   <g transform="translate(1010,-74)">
-    <DetailB modules={p.batteryModules} soc_pct={live.soc_pct} kWh={live.soc_kWh} />
+    <DetailB modules={p.batteryModules} soc_pct={live.soc_pct} kWh={live.soc_kWh} limits={p} />
   </g>
 
   <!-- CALLOUT: draught, in the water -->

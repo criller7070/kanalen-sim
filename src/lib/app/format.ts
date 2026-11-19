@@ -259,6 +259,15 @@ export function priceInputs(p: Params, list: readonly Assumption[] = SITE_ASSUMP
   });
 }
 
+/** The battery window's two marks, highest first, for the day chart and Detail B: they follow the window in use. */
+export function windowMarks(p: Pick<Params, 'socMin_pct' | 'socMax_pct'>): { pct: number; label: string; kind: 'max' | 'min' }[] {
+  const pct = (v: number) => `${num(v, Number.isInteger(v) ? 0 : 1)} %`;
+  return [
+    { pct: p.socMax_pct, label: `max ${pct(p.socMax_pct)}`, kind: 'max' },
+    { pct: p.socMin_pct, label: `min ${pct(p.socMin_pct)}`, kind: 'min' }
+  ];
+}
+
 /** The Emergency sheet's endurance line: hours on the fuel tank, or "Not verified" while the tank is unknown. */
 export function enduranceLine(em: Emergency): string {
   return em.verified && em.endurance_h !== null ? `${num(em.endurance_h, 1)} h of diesel-only sailing` : 'Not verified – fuel tank capacity unknown';

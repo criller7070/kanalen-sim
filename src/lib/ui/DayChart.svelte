@@ -1,12 +1,12 @@
 <!--
   "Battery over the day" (spec §4, §6.2): the battery level from the model's timeline, amber rush bands,
-  the 10 % floor in red and the 90 % ceiling, the lowest return marked, and a "now" cursor that picks the moment.
+  the battery window's floor in red and its ceiling, the lowest return marked, and a "now" cursor that picks the moment.
 -->
 <script lang="ts">
   import type { Params } from '$lib/model/defaults';
   import { stateAt, type DayResult } from '$lib/model/day';
   import { formatClock, type ScheduleRow } from '$lib/model/schedule';
-  import { momentLine, num } from '$lib/app/format';
+  import { momentLine, num, windowMarks } from '$lib/app/format';
   import LineChart from './chart/LineChart.svelte';
   import { rushSpans, socSeries } from './chart/scale';
 
@@ -36,10 +36,7 @@
   const y = { min: 0, max: 100, ticks: [0, 50, 100], format: (v: number) => num(v) };
 
   const bands = $derived(rushSpans(rows).map((s) => ({ ...s, label: 'Rush', fill: 'rgba(232, 131, 58, 0.13)' })));
-  const hlines = [
-    { y: 90, label: 'max 90 %', stroke: 'var(--hair)' },
-    { y: 10, label: 'min 10 %', stroke: 'var(--red)' }
-  ];
+  const hlines = $derived(windowMarks(p).map((m) => ({ y: m.pct, label: m.label, stroke: m.kind === 'max' ? 'var(--hair)' : 'var(--red)' })));
   const low = $derived(rows.find((r) => r.lowest));
   const marker = $derived(low ? { x: low.arriveThyboron, y: low.socReturn_pct, label: `${num(low.socReturn_pct)} %` } : undefined);
   const cursorLabel = $derived(`${formatClock(now)} · ${num(stateAt(day, now).soc_pct)} %`);

@@ -5,11 +5,11 @@
    * Modules added with the battery control are placed stack by stack (200 ms a stack, spec §6.4); removed ones fade.
    */
   import { fade, fly } from 'svelte/transition';
-  import { num } from '$lib/app/format';
-  import { BATTERY_ROOMS } from '$lib/model/defaults';
+  import { num, windowMarks } from '$lib/app/format';
+  import { BATTERY_ROOMS, type Params } from '$lib/model/defaults';
   import { filled, roomStacks } from './geometry';
 
-  let { modules, soc_pct, kWh }: { modules: number; soc_pct: number; kWh: number } = $props();
+  let { modules, soc_pct, kWh, limits }: { modules: number; soc_pct: number; kWh: number; limits: Pick<Params, 'socMin_pct' | 'socMax_pct'> } = $props();
 
   const ROOM_W = 94;
   const GAP = 10;
@@ -65,9 +65,9 @@
     </g>
   {/each}
 
-  {#each [{ pct: 90, cls: 'max' }, { pct: 10, cls: 'min' }] as h (h.pct)}
-    <line class="hl {h.cls}" x1="-4" x2={2 * ROOM_W + GAP + 4} y1={level(h.pct)} y2={level(h.pct)} />
-    <text class="hl-text {h.cls}" x="-8" y={level(h.pct) + 3.5} text-anchor="end">{h.pct} %</text>
+  {#each windowMarks(limits) as h (h.kind)}
+    <line class="hl {h.kind}" x1="-4" x2={2 * ROOM_W + GAP + 4} y1={level(h.pct)} y2={level(h.pct)} />
+    <text class="hl-text {h.kind}" x="-8" y={level(h.pct) + 3.5} text-anchor="end">{h.pct} %</text>
   {/each}
 </g>
 

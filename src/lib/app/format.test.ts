@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyScenario, DEFAULTS, type Params } from '../model/defaults';
 import { simulateDay } from '../model/day';
 import { scheduleRows } from '../model/schedule';
-import { dayStarts, scheduleTimes, businessCase, chargeCell, enduranceLine, legalBadge, reserveLine, dayFacts, fmtMaybe, kr, estimates, lowestLine, momentLine, momentParts, num, priceInputs, roundLitres, verdictLines } from './format';
+import { dayStarts, scheduleTimes, businessCase, chargeCell, enduranceLine, legalBadge, reserveLine, dayFacts, fmtMaybe, kr, estimates, lowestLine, momentLine, momentParts, num, priceInputs, roundLitres, verdictLines, windowMarks } from './format';
 import { V2 } from '../model/fixtures';
 import { assumptionsFor } from '../model/assumptions';
 import { applySheet } from '../model/sheet';
@@ -257,5 +257,15 @@ describe('prices from the group sheet', () => {
     const applied = applySheet(DEFAULTS, [{ code: 'batteryPrice_eurPerKWh', value: 600, source: 'Quote from Corvus, 20 Nov 2026', date: '20 Nov 2026' }]);
     const battery = priceInputs(applied.params, assumptionsFor(applied.params, applied.supplied)).find((f) => f.label === 'Battery price');
     expect(battery).toMatchObject({ known: true, value: '€600 per kWh', basis: 'Quote from Corvus, 20 Nov 2026 (20 Nov 2026)' });
+  });
+});
+
+describe('the battery window marks', () => {
+  it('follow the window in use', () => {
+    expect(windowMarks(DEFAULTS)).toEqual([
+      { pct: 90, label: 'max 90 %', kind: 'max' },
+      { pct: 10, label: 'min 10 %', kind: 'min' }
+    ]);
+    expect(windowMarks({ socMin_pct: 20, socMax_pct: 80 }).map((m) => m.label)).toEqual(['max 80 %', 'min 20 %']);
   });
 });

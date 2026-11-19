@@ -134,9 +134,16 @@ interface GvizCell {
 
 const text = (c: GvizCell | null | undefined) => (typeof c?.v === 'string' ? c.v : '');
 
+/** The number as typed: "15%" is stored as 0.15 but shown as "15%", and the group meant 15. */
+function typed(c: GvizCell | null | undefined): number | null {
+  if (typeof c?.v !== 'number') return null;
+  return c.f?.trim().endsWith('%') ? Number((c.v * 100).toPrecision(12)) : c.v;
+}
+
 /**
  * The rows of the sheet's Google Visualization response (`gviz/tq?tqx=out:json`, range D6:K). Rows without a code
- * (section headings) are dropped, and column F (who entered it) is never read.
+ * (section headings) are dropped, and column F (who entered it) is never read. If no row carries one of the sheet's
+ * codes, the layout has changed: that fails rather than quietly dropping every number from the site.
  */
 export function rowsFromGviz(body: string): SheetRow[] {
   const start = body.indexOf('(', body.indexOf('setResponse'));
@@ -144,12 +151,14 @@ export function rowsFromGviz(body: string): SheetRow[] {
   if (body.indexOf('setResponse') < 0 || start < 0 || end <= start) throw new Error("Numbers sheet: the answer isn't the sheet (is it still shared with anyone with the link?)");
   const response = JSON.parse(body.slice(start + 1, end)) as { status?: string; table?: { rows?: { c: (GvizCell | null)[] }[] } };
   if (response.status !== 'ok') throw new Error(`Numbers sheet: Google answered "${response.status}"`);
-  return (response.table?.rows ?? [])
+  const rows = (response.table?.rows ?? [])
     .map(({ c }) => ({
       code: text(c[7]).trim(),
-      value: typeof c[0]?.v === 'number' ? c[0].v : null,
+      value: typed(c[0]),
       source: text(c[1]),
       date: c[3]?.f ?? text(c[3])
     }))
     .filter((r) => r.code !== '');
+  if (!rows.some((r) => isSheetCode(r.code))) throw new Error('Numbers sheet: no row has a code the site knows in column K (has the layout changed?)');
+  return rows;
 }

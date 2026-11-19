@@ -3,7 +3,7 @@
  * (`npm run numbers`, run before every `npm run build`) fetches the sheet into `src/lib/generated/numbers.json`, which
  * git ignores; without that file, as in `npm run dev` offline, the site uses the code's numbers alone.
  */
-import { assumptionsFor, formulasFor, suppliersFor } from '../model/assumptions';
+import { assumptionsFor, formulasFor, limitationsFor, suppliersFor } from '../model/assumptions';
 import { DEFAULTS, type Params } from '../model/defaults';
 import { applySheet, type SheetApplied, type SheetRow } from '../model/sheet';
 
@@ -21,3 +21,4 @@ export const BASE: Params = SHEET.params;
 export const SITE_ASSUMPTIONS = assumptionsFor(BASE, SHEET.supplied);
 export const SITE_FORMULAS = formulasFor(BASE);
 export const SITE_SUPPLIERS = suppliersFor(BASE, SHEET.supplied);
+export const SITE_LIMITATIONS = limitationsFor(BASE);
