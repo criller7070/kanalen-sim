@@ -1,9 +1,10 @@
 /**
  * The read-only list behind the Assumptions & sources sheet: every fixed value the UI shows, where it comes from
- * and how sure we are. Values are read from `defaults.ts`, so the list cannot drift from the model; only the
- * wording of the source lives here.
+ * and how sure we are. Values are read from the numbers in use (`defaults.ts`, with the group's sheet laid over them on
+ * the site), so the list cannot drift from the model; only the wording of the source lives here.
  */
-import { BASELINE_LOG, DEFAULTS, MODULES, NM_M, NOE_2026, SHIP, TIMETABLE, WEATHER, ZPP500MCS, ZPP800, ZPP800_PRICE_VS_ZPP500MCS, TODAY } from './defaults';
+import { BASELINE_LOG, DEFAULTS, type Params, MODULES, NM_M, NOE_2026, SHIP, TIMETABLE, WEATHER, ZPP500MCS, ZPP800, ZPP800_PRICE_VS_ZPP500MCS, TODAY } from './defaults';
+import type { SheetCode, Supplied, SuppliedMap } from './sheet';
 
 /** The sections of the sheet, in order. */
 export const GROUPS = ['Sailing', 'Battery', 'Charging', "Timetable and today's fuel", 'Weight and draught', 'Economy, ex VAT', 'Emergency'] as const;
@@ -27,7 +28,6 @@ export interface Assumption {
   confirmWith?: string;
 }
 
-const p = DEFAULTS;
 /** 168000 → "168,000". */
 const thousands = (x: number) => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 /** 1.6000000000000001 → "1.6". */
@@ -56,7 +56,8 @@ function price(group: Group, key: string, label: string, values: (number | null)
     : { group, key, label, value: 'Unknown – no source yet', source, status: 'unknown', confirmWith: who };
 }
 
-export const ASSUMPTIONS: Assumption[] = [
+/** The list for the numbers `p`, with the code's own sources. */
+const listFor = (p: Params): Assumption[] => [
   // --- Sailing ---
   { group: 'Sailing', key: 'routeDistance_m', label: 'Route length, berth to berth', value: `${num(p.routeDistance_m / NM_M)} nm`, source: TEK, status: 'source' },
   {
@@ -320,6 +321,40 @@ export const ASSUMPTIONS: Assumption[] = [
   }
 ];
 
+/** The rows that cover two numbers, by the row's key; every other row covers its own key. */
+const ROW_CODES: Partial<Record<string, SheetCode[]>> = {
+  dcdc_eurPerKW: ['dcdc_eurPerKW', 'dcdc_kW'],
+  cableLength_m: ['cableLength_m', 'cable_krPerM'],
+  gridPowerCharge_krPerKW: ['gridPowerCharge_krPerKW', 'gridSubscription_kr'],
+  interest_pct: ['interest_pct', 'loanYears']
+};
+
+const sourceText = (s: Supplied) => (s.date ? `${s.source} (${s.date})` : s.source);
+
+/**
+ * Every value the Assumptions sheet lists, for the numbers `p`. A row whose numbers came from the group's sheet shows
+ * the sheet's source and date once all its numbers are known; it stays an assumption only if every part says so.
+ */
+export function assumptionsFor(p: Params, supplied: SuppliedMap = {}): Assumption[] {
+  return listFor(p).map((row) => {
+    const codes = ROW_CODES[row.key] ?? [row.key as SheetCode];
+    const parts = codes.flatMap((c) => supplied[c] ?? []);
+    if (parts.length === 0 || codes.some((c) => p[c] === null)) return row;
+    const assumption = parts.every((s) => s.assumption);
+    const { confirmWith, ...rest } = row;
+    return {
+      ...rest,
+      ...(row.key === 'connectorTower_mkr' ? { value: mkr(p.connectorTower_mkr as number) } : {}),
+      source: [...new Set(parts.map(sourceText))].join('; '),
+      status: assumption ? 'assumption' : 'source',
+      ...(assumption && confirmWith ? { confirmWith } : {})
+    };
+  });
+}
+
+/** The code's own list: the numbers in `defaults.ts`. The site shows `SITE_ASSUMPTIONS` (`app/site.ts`). */
+export const ASSUMPTIONS: Assumption[] = assumptionsFor(DEFAULTS);
+
 export interface Supplier {
   name: string;
   /** What the product is for; the Zinus towers are connectors, the power comes from a cabinet. */
@@ -330,8 +365,8 @@ export interface Supplier {
   source: string;
 }
 
-/** The charging equipment the group has looked at (spec §9). Read-only facts for the Economy and Assumptions sheets. */
-export const SUPPLIERS: Supplier[] = [
+/** The charging equipment the group has looked at (spec §9), for the numbers `p`. Read-only facts for the Economy and Assumptions sheets. */
+export const suppliersFor = (p: Params, supplied: SuppliedMap = {}): Supplier[] => [
   {
     name: ZPP800.name,
     role: 'Autonomous connector tower: connects the ship to the charger, does not supply the power',
@@ -342,10 +377,12 @@ export const SUPPLIERS: Supplier[] = [
       'Needs the SWC200 unit on board'
     ],
     price:
-      p.connectorTower_mkr === null
-        ? 'Not published'
-        : `About ${mkr(p.connectorTower_mkr)}: group estimate, ${ZPP800_PRICE_VS_ZPP500MCS} × the ZPP500MCS quote`,
-    source: `Zinus ZPP800 product sheet; price: ${TOWER_ESTIMATE}`
+      supplied.connectorTower_mkr && p.connectorTower_mkr !== null
+        ? `${mkr(p.connectorTower_mkr)}: ${supplied.connectorTower_mkr.source}`
+        : p.connectorTower_mkr === null
+          ? 'Not published'
+          : `About ${mkr(p.connectorTower_mkr)}: group estimate, ${ZPP800_PRICE_VS_ZPP500MCS} × the ZPP500MCS quote`,
+    source: `Zinus ZPP800 product sheet; price: ${supplied.connectorTower_mkr?.source ?? TOWER_ESTIMATE}`
   },
   {
     name: ZPP500MCS.name,
@@ -363,6 +400,9 @@ export const SUPPLIERS: Supplier[] = [
   }
 ];
 
+/** The code's own suppliers: the numbers in `defaults.ts`. */
+export const SUPPLIERS: Supplier[] = suppliersFor(DEFAULTS);
+
 /** What each status badge reads on the sheet. */
 export const STATUS_LABEL: Record<Assumption['status'], string> = {
   measured: 'Measured',
@@ -378,8 +418,8 @@ export interface Formula {
   where: string;
 }
 
-/** The formulas behind the figures (spec §7.1, §7.3, §7.5), with the numbers read from `defaults.ts`. */
-export const FORMULAS: Formula[] = [
+/** The formulas behind the figures (spec §7.1, §7.3, §7.5), with the numbers `p`. */
+export const formulasFor = (p: Params): Formula[] => [
   {
     name: 'Crossing time',
     formula: `distance ÷ speed + ${num(p.manoeuvreTime_min, 1)} min manoeuvring (${num(p.routeDistance_m / NM_M)} nm, 10.5 kn: 11.6 min)`,
@@ -417,10 +457,13 @@ export const FORMULAS: Formula[] = [
   }
 ];
 
+/** The code's own formulas: the numbers in `defaults.ts`. */
+export const FORMULAS: Formula[] = formulasFor(DEFAULTS);
+
 /** What the model does not do, so a reader knows how far to trust it. */
 export const LIMITATIONS: string[] = [
   'Energy per crossing is one figure per weather; real crossings vary with wind, current and load.',
-  `The ${p.quayPower_kW} kW drawn at the quay is an assumption from a daily log, held constant while docked.`,
+  `The ${DEFAULTS.quayPower_kW} kW drawn at the quay is an assumption from a daily log, held constant while docked.`,
   'Charging runs at constant power up to 90 %: no taper, no battery ageing, no cold or heat.',
   'The timetable is fixed. A late arrival delays the next departure and the ferry never catches up.',
   "Weight and draught are approximate: the module mass alone, with nothing added for racks or cabling, and one tonnes-per-centimetre figure. This is not a naval-architecture assessment.",

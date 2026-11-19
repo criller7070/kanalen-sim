@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ASSUMPTIONS, FORMULAS, GROUPS, LIMITATIONS, NOT_REGULATORY, STATUS_LABEL, SUPPLIERS } from './assumptions';
+import { ASSUMPTIONS, assumptionsFor, FORMULAS, formulasFor, GROUPS, LIMITATIONS, NOT_REGULATORY, STATUS_LABEL, SUPPLIERS, suppliersFor } from './assumptions';
+import { DEFAULTS } from './defaults';
+import { applySheet, type SheetRow } from './sheet';
 
 const byKey = (key: string) => ASSUMPTIONS.find((a) => a.key === key);
 
@@ -168,5 +170,46 @@ describe('the assumptions sheet content', () => {
     expect(LIMITATIONS.length).toBeGreaterThanOrEqual(6);
     expect(LIMITATIONS.join(' ')).toMatch(/naval-architecture/);
     expect(NOT_REGULATORY).toBe('This is not a regulatory assessment.');
+  });
+});
+
+describe('assumptions with numbers from the group sheet', () => {
+  const row = (code: string, value: number, source = 'Quote from Corvus, 20 Nov 2026', date = '20 Nov 2026'): SheetRow => ({ code, value, source, date });
+  const listFor = (...rows: SheetRow[]) => {
+    const { params, supplied } = applySheet(DEFAULTS, rows);
+    return { list: assumptionsFor(params, supplied), suppliers: suppliersFor(params, supplied) };
+  };
+  const find = (list: ReturnType<typeof assumptionsFor>, key: string) => list.find((a) => a.key === key);
+
+  it('a number from the sheet shows its source and date', () => {
+    const a = find(listFor(row('batteryPrice_eurPerKWh', 600)).list, 'batteryPrice_eurPerKWh');
+    expect(a).toMatchObject({ value: '€600 per kWh', source: 'Quote from Corvus, 20 Nov 2026 (20 Nov 2026)', status: 'source' });
+    expect(a?.confirmWith).toBeUndefined();
+  });
+
+  it('half a pair stays unknown', () => {
+    expect(find(listFor(row('dcdc_kW', 1000)).list, 'dcdc_eurPerKW')?.status).toBe('unknown');
+  });
+
+  it("a quote for the tower replaces the group's estimate", () => {
+    const { list, suppliers } = listFor(row('connectorTower_mkr', 6.5, 'Quote from Zinus, 20 Nov 2026'));
+    expect(find(list, 'connectorTower_mkr')).toMatchObject({ value: '6.5 M kr', status: 'source' });
+    expect(suppliers[0].price.startsWith('6.5 M kr: ')).toBe(true);
+  });
+
+  it('the battery window from the sheet stays an assumption', () => {
+    const a = find(listFor(row('socMin_pct', 10, 'Assumption: the 10–90 % usable window')).list, 'socMin_pct');
+    expect(a).toMatchObject({ status: 'assumption', confirmWith: 'Corvus' });
+  });
+
+  it('the formulas show the battery window in use', () => {
+    const usable = formulasFor({ ...DEFAULTS, socMin_pct: 20, socMax_pct: 80 }).find((f) => f.name === 'Usable battery');
+    expect(usable?.formula.startsWith('20–80 % of capacity')).toBe(true);
+  });
+
+  it("the code's lists are the lists for DEFAULTS", () => {
+    expect(ASSUMPTIONS).toEqual(assumptionsFor(DEFAULTS));
+    expect(FORMULAS).toEqual(formulasFor(DEFAULTS));
+    expect(SUPPLIERS).toEqual(suppliersFor(DEFAULTS));
   });
 });
