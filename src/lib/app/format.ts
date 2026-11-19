@@ -3,9 +3,10 @@ import { formatClock, type ScheduleRow } from '../model/schedule';
 import { formatTime, MIN_PER_DAY } from '../model/timetable';
 import type { LiveState } from '../model/day';
 import type { Economy } from '../model/economy';
-import { ASSUMPTIONS } from '../model/assumptions';
+import type { Assumption } from '../model/assumptions';
 import { BASELINE_LOG, type Params } from '../model/defaults';
 import type { Emergency, LegalCheck } from '../model/emergency';
+import { SITE_ASSUMPTIONS } from './site';
 
 export function num(x: number, decimals = 0): string {
   if (!Number.isFinite(x)) return x > 0 ? '∞' : '–';
@@ -218,7 +219,7 @@ export function estimates(e: Economy, p: Params): Figure[] {
 }
 
 /** Who can supply a value, from the assumptions list, so it is written in one place. */
-const askFor = (key: keyof Params) => ASSUMPTIONS.find((a) => a.key === key)?.confirmWith ?? 'the group';
+const askFor = (list: readonly Assumption[], key: keyof Params) => list.find((a) => a.key === key)?.confirmWith ?? 'the group';
 
 const decimals = (v: number) => (Number.isInteger(v) ? 0 : 2);
 const mkr = (v: number) => `${num(v, 1)} mio. kr`;
@@ -245,15 +246,16 @@ const PRICE_INPUTS: { label: string; keys: (keyof Params)[]; show: (v: number[])
 ];
 
 /**
- * Every price the business case needs: its value and where it comes from once `defaults.ts` holds a number, otherwise
- * "Unknown – ask …" with who can supply it. Both are read from the assumptions list, so they are written once.
+ * Every price the business case needs: its value and where it comes from once the numbers in use hold one, otherwise
+ * "Unknown – ask …" with who can supply it. Both are read from the assumptions list (the site's by default, so a
+ * number from the group's sheet shows the sheet's source), so they are written once.
  */
-export function priceInputs(p: Params): Figure[] {
+export function priceInputs(p: Params, list: readonly Assumption[] = SITE_ASSUMPTIONS): Figure[] {
   return PRICE_INPUTS.map(({ label, keys, show }) => {
     const values = keys.map((k) => p[k] as number | null);
     return values.every((v) => v !== null)
-      ? { label, value: show(values as number[]), known: true, basis: ASSUMPTIONS.find((a) => a.key === keys[0])?.source }
-      : { label, value: `Unknown – ask ${askFor(keys[0])}`, known: false };
+      ? { label, value: show(values as number[]), known: true, basis: list.find((a) => a.key === keys[0])?.source }
+      : { label, value: `Unknown – ask ${askFor(list, keys[0])}`, known: false };
   });
 }
 

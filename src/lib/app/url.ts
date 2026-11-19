@@ -5,6 +5,7 @@
 import { applyScenario, DEFAULTS, MODULES, withModules, type DayTypeId, type ModuleTypeId, type Params, type WeatherId } from '../model/defaults';
 import { CHARGER_RANGE, MODULE_RANGE, SPEED_RANGE } from '../model/defaults';
 import { clamp, isDayType, isWeather, setControl, shareDay } from './controls';
+import { BASE } from './site';
 
 /** Scenario A when it is not Today (after "copy B to A"). */
 export interface UrlA {
@@ -99,7 +100,7 @@ export function decodeState(search: string): UrlState {
 }
 
 /** Today's ferry: scenario A until "copy B to A". */
-export const TODAY_PARAMS: Params = applyScenario(DEFAULTS, 'today');
+export const TODAY_PARAMS: Params = applyScenario(BASE, 'today');
 
 function aOf(p: Params): UrlA {
   return { moduleType: p.moduleType, modules: p.batteryModules, charger_kW: p.charger_kW, speed_kn: p.cruiseSpeed_kn, daytimeCharging: p.daytimeCharging };
@@ -109,7 +110,7 @@ const sameA = (x: UrlA, y: UrlA) => (Object.keys(x) as (keyof UrlA)[]).every((k)
 
 /** The scenarios a link describes. A always sails B's day and weather. */
 export function scenariosFromUrl(s: UrlState): { a: Params; b: Params; compare: boolean } {
-  let b = DEFAULTS;
+  let b = BASE;
   b = setControl(b, 'modules', s.modules);
   b = setControl(b, 'charger', s.charger_kW);
   b = setControl(b, 'speed', s.speed_kn);

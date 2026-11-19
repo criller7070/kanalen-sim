@@ -3,7 +3,7 @@
  * Everything the sheets show is derived from `a` and `b` through the model, so the picture never disagrees
  * with the numbers. The logic lives in `controls.ts` and `url.ts`; this file only wires it to runes.
  */
-import { DEFAULTS, type Params } from '../model/defaults';
+import type { Params } from '../model/defaults';
 import { simulateDay } from '../model/day';
 import { weight } from '../model/weight';
 import { verdict, warnings } from '../model/verdict';
@@ -14,6 +14,7 @@ import { economy } from '../model/economy';
 import { applyToScenarios, shareDay, type ControlId } from './controls';
 import { differences, summarize } from './compare';
 import { TODAY_PARAMS, urlFromScenarios, type UrlState } from './url';
+import { BASE } from './site';
 
 export type SheetId = 'day' | 'route' | 'whatif' | 'economy' | 'emergency' | 'assumptions';
 
@@ -28,7 +29,7 @@ export const SHEETS: { id: SheetId; label: string }[] = [
 
 export class App {
   // Raw state: the scenarios are replaced whole by the setters, never mutated.
-  b = $state.raw<Params>(DEFAULTS);
+  b = $state.raw<Params>(BASE);
   a = $state.raw<Params>(TODAY_PARAMS);
   compare = $state(false);
   sheet = $state<SheetId>('day');
@@ -79,7 +80,7 @@ export class App {
   }
 
   reset() {
-    this.load({ a: TODAY_PARAMS, b: DEFAULTS, compare: false });
+    this.load({ a: TODAY_PARAMS, b: BASE, compare: false });
   }
 
   go(sheet: SheetId) {

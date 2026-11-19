@@ -6,6 +6,8 @@
   "description": "Kanalen ferry simulator – DTU Innovation Pilot group 15",
   "scripts": {
     "dev": "vite dev",
+    "numbers": "node scripts/fetch-numbers.mjs",
+    "prebuild": "npm run numbers",
     "build": "vite build",
     "preview": "vite preview",
     "prepare": "svelte-kit sync || echo ''",

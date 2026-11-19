@@ -4,6 +4,8 @@ import { simulateDay } from '../model/day';
 import { scheduleRows } from '../model/schedule';
 import { dayStarts, scheduleTimes, businessCase, chargeCell, enduranceLine, legalBadge, reserveLine, dayFacts, fmtMaybe, kr, estimates, lowestLine, momentLine, momentParts, num, priceInputs, roundLitres, verdictLines } from './format';
 import { V2 } from '../model/fixtures';
+import { assumptionsFor } from '../model/assumptions';
+import { applySheet } from '../model/sheet';
 import { economy } from '../model/economy';
 import { emergency } from '../model/emergency';
 import { simulateYear } from '../model/year';
@@ -247,5 +249,13 @@ describe('the Emergency sheet lines', () => {
   it('the legal badge says Unchanged or Not verified, never "compliant" or "approved"', () => {
     expect(legalBadge('unchanged')).toBe('Unchanged');
     expect(legalBadge('not verified')).toBe('Not verified');
+  });
+});
+
+describe('prices from the group sheet', () => {
+  it("a price from the sheet shows the sheet's source as its basis", () => {
+    const applied = applySheet(DEFAULTS, [{ code: 'batteryPrice_eurPerKWh', value: 600, source: 'Quote from Corvus, 20 Nov 2026', date: '20 Nov 2026' }]);
+    const battery = priceInputs(applied.params, assumptionsFor(applied.params, applied.supplied)).find((f) => f.label === 'Battery price');
+    expect(battery).toMatchObject({ known: true, value: '€600 per kWh', basis: 'Quote from Corvus, 20 Nov 2026 (20 Nov 2026)' });
   });
 });

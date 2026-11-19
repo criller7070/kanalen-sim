@@ -9,7 +9,7 @@
   import { businessCase, estimates, num, priceInputs, type Figure } from '$lib/app/format';
   import { UI_DAY_TYPES, WEATHER } from '$lib/model/defaults';
   import { breakEvenCurve, breakEvenDrawable } from '$lib/model/economy';
-  import { SUPPLIERS } from '$lib/model/assumptions';
+  import { SITE_SUPPLIERS } from '$lib/app/site';
   import Sheet from '../Sheet.svelte';
   import Verdict from '../Verdict.svelte';
   import Notes, { type Note } from '../Notes.svelte';
@@ -114,9 +114,9 @@
     </div>
 
     <section class="suppliers" aria-label="Charging equipment">
-      {#each SUPPLIERS as s (s.name)}
+      {#each SITE_SUPPLIERS as s (s.name)}
         <article>
-          <h3 class="lbl">{s.name}{#if s === SUPPLIERS[0]}<sup class="ref">3</sup>{/if}</h3>
+          <h3 class="lbl">{s.name}{#if s === SITE_SUPPLIERS[0]}<sup class="ref">3</sup>{/if}</h3>
           <p class="role">{s.role}</p>
           <p class="facts">{s.facts.join(' · ')}</p>
           <p class="price" class:unknown={s.price.startsWith('Unknown')}><span class="lbl">Price</span> {s.price}</p>

@@ -49,6 +49,7 @@ Open <http://localhost:5173>. The maps need an internet connection; the rest wor
 ```bash
 npm test           # model, store and chart logic tests (Vitest)
 npm run check      # svelte-check and TypeScript
+npm run numbers    # fetch the group's numbers sheet (npm run build does this first)
 npm run build      # static site into build/ (Vercel publishes it from the production branch)
 npm run preview    # serve the build
 node scripts/screenshot.mjs <waitMs> <w> <h> <url> <out.png> [<url> <out.png> â€¦]   # real-time screenshots
@@ -67,7 +68,9 @@ node scripts/screenshot.mjs <waitMs> <w> <h> <url> <out.png> [<url> <out.png> â€
 
 [CLAUDE.md](CLAUDE.md) is the short version for AI coding assistants. Every number the model uses is in
 `src/lib/model/defaults.ts`, each with its source. A number without a source stays `null` there, and the
-simulator shows "Unknown" until you fill it in with one:
+simulator shows "Unknown" until you fill it in with one. Group members who don't edit code fill in those numbers in
+the group's [numbers sheet](https://docs.google.com/spreadsheets/d/1HNQStnf1u2kUq5TcWkzkkfsyPcl7v6J_ME0829yVvbI/edit) instead: a row with a value and a source is on the site at its next build. The
+numbers that are missing:
 
 - every price in the economy: the battery, diesel and electricity prices, the equipment, the grid connection and
   charges (NOE decides the level; its prices per level are in `NOE_2026`), O&M, battery life, contingency, grant

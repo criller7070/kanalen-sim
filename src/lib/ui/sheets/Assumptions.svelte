@@ -4,14 +4,15 @@
   Read-only, and nothing to do with the chosen scenario, so there is no verdict plate here.
 -->
 <script lang="ts">
-  import { ASSUMPTIONS, FORMULAS, GROUPS, LIMITATIONS, NOT_REGULATORY, STATUS_LABEL, SUPPLIERS } from '$lib/model/assumptions';
+  import { GROUPS, LIMITATIONS, NOT_REGULATORY, STATUS_LABEL } from '$lib/model/assumptions';
+  import { SITE_ASSUMPTIONS, SITE_FORMULAS, SITE_SUPPLIERS } from '$lib/app/site';
   import Sheet from '../Sheet.svelte';
   import Notes, { type Note } from '../Notes.svelte';
 
-  const groups = GROUPS.map((g) => ({ name: g, rows: ASSUMPTIONS.filter((a) => a.group === g) }));
+  const groups = GROUPS.map((g) => ({ name: g, rows: SITE_ASSUMPTIONS.filter((a) => a.group === g) }));
 
   const noteKeys: Note[] = [
-    { n: 1, text: "Every value is read from the model's defaults.ts" },
+    { n: 1, text: "Every value is read from the model's defaults.ts, or from the group's numbers sheet where it has one" },
     { n: 2, text: 'Where each source wins over another: docs/sources.md' }
   ];
 </script>
@@ -57,7 +58,7 @@
           {/each}
           <tbody>
             <tr class="group"><th scope="colgroup" colspan="5" class="lbl">Charging equipment</th></tr>
-            {#each SUPPLIERS as s (s.name)}
+            {#each SITE_SUPPLIERS as s (s.name)}
               <tr class:unknown={s.price.startsWith('Unknown')}>
                 <th scope="row" class="c-label">{s.name}</th>
                 <td class="c-value">{s.facts.join(' · ')}. Price: {s.price}</td>
@@ -75,7 +76,7 @@
       <section aria-labelledby="as-formulas">
         <h2 id="as-formulas" class="lbl">Formulas</h2>
         <dl>
-          {#each FORMULAS as f (f.name)}
+          {#each SITE_FORMULAS as f (f.name)}
             <div>
               <dt>{f.name}</dt>
               <dd>{f.formula}</dd>
