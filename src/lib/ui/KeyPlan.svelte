@@ -1,14 +1,14 @@
 <!--
   The key plan: a small map of Thyborøn Kanal in the drawing's palette with the route, the ferry where the
-  clock says it is, and the Thyborøn charger. Clicking it opens the Route sheet. Without WebGL, offline, or
-  when the tiles fail, it draws the route as plain SVG with "Map unavailable"; the rest of the sheet is unaffected.
+  clock says it is, and the Thyborøn charger. Clicking it opens the Route sheet. Positron first, the sea chart
+  if OpenFreeMap is blocked. Without WebGL, offline, or when both fail, it draws the route as plain SVG with "Map unavailable"; the rest of the sheet is unaffected.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import 'maplibre-gl/dist/maplibre-gl.css';
-  import type { Map as MlMap, Marker } from 'maplibre-gl';
+  import type { Map as MlMap, Marker, StyleSpecification } from 'maplibre-gl';
   import { bearingAt, pointAt, ROUTE } from '$lib/map/route';
-  import { FALLBACK, paletteFor } from '$lib/map/style';
+  import { FALLBACK, paletteFor, resolveStyle } from '$lib/map/style';
   import { loadMapLibre, MAP_LOAD_TIMEOUT_MS } from '$lib/map/maplibre';
   import RouteFallback from './RouteFallback.svelte';
 
@@ -45,15 +45,18 @@
       map = null;
     };
 
-    (async () => {
+    // Positron in the drawing's palette first; if OpenFreeMap is blocked or down (an ad blocker gives
+    // ERR_BLOCKED_BY_CLIENT), the sea chart, unpainted, so the key plan isn't empty while another service works.
+    async function open(style: string | object, as: 'seachart' | 'fallback') {
       let ml: Awaited<ReturnType<typeof loadMapLibre>>;
       let m: MlMap;
       try {
         ml = await loadMapLibre();
         if (dead) return;
+        map?.remove();
         m = map = new ml.Map({
           container: box,
-          style: FALLBACK.base,
+          style: style as string | StyleSpecification,
           bounds: BOUNDS,
           fitBoundsOptions: { padding: 12 },
           interactive: false,
@@ -65,20 +68,37 @@
         fail();
         return;
       }
-      timer = setTimeout(fail, MAP_LOAD_TIMEOUT_MS);
+      const giveUp = async () => {
+        if (as === 'seachart') return fail();
+        const r = await resolveStyle(fetch);
+        if (dead || map !== m) return;
+        if (r.kind === 'seachart') await open(r.style, 'seachart');
+        else fail();
+      };
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (map === m && status !== 'ready') giveUp();
+      }, MAP_LOAD_TIMEOUT_MS);
+      let settled = false;
       m.on('error', () => {
-        if (status !== 'ready') fail();
+        // Several errors can arrive before the map loads; act on the first only.
+        if (settled || dead || map !== m || status === 'ready') return;
+        settled = true;
+        giveUp();
       });
       m.addControl(new ml.ScaleControl({ maxWidth: 80, unit: 'metric' }), 'bottom-left');
       m.on('load', () => {
-        if (dead || !map) return;
+        if (dead || map !== m) return;
+        settled = true;
         clearTimeout(timer);
-        for (const l of m.getStyle().layers) {
-          for (const [prop, value] of paletteFor(l)) {
-            try {
-              m.setPaintProperty(l.id, prop as Parameters<MlMap['setPaintProperty']>[1], value);
-            } catch {
-              // A layer that doesn't take this paint keeps its own.
+        if (as === 'fallback') {
+          for (const l of m.getStyle().layers) {
+            for (const [prop, value] of paletteFor(l)) {
+              try {
+                m.setPaintProperty(l.id, prop as Parameters<MlMap['setPaintProperty']>[1], value);
+              } catch {
+                // A layer that doesn't take this paint keeps its own.
+              }
             }
           }
         }
@@ -98,6 +118,14 @@
           .addTo(m);
         status = 'ready';
       });
+    }
+
+    (async () => {
+      try {
+        await open(FALLBACK.base, 'fallback');
+      } catch {
+        fail();
+      }
     })();
 
     return () => {
