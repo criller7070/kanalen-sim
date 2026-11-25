@@ -75,6 +75,8 @@
 <section class="banner">
   <img src="{base}/poster/runs-100-percent-on-battery.png" alt="Runs 100 % on battery. All 30 crossings, 0 litres of diesel today." width="1310" height="350" />
   <a href="{base}/poster/runs-100-percent-on-battery.png" download>Download PNG</a>
+  <img class="second" src="{base}/poster/todays-ferry-4-percent-on-battery.png" alt="Today's ferry: runs 4 % on battery. Diesel generators run from 06:23, about 544 litres over 30 crossings." width="1435" height="350" />
+  <a href="{base}/poster/todays-ferry-4-percent-on-battery.png" download>Download PNG</a>
 </section>
 
 <style>
@@ -90,6 +92,11 @@
     max-width: 100%;
     height: auto;
     margin-bottom: 8px;
+  }
+
+  .banner img.second {
+    width: 717px;
+    margin-top: 24px;
   }
 
   .banner a {
