@@ -108,7 +108,7 @@ const listFor = (p: Params): Assumption[] => [
     key: 'modules',
     label: 'New battery modules',
     value: `80 to 120 × ${MODULES['corvus-dolphin-power'].kWh} kWh, ${MODULES['corvus-dolphin-power'].kg} kg each (Corvus Dolphin NxtGen Power)`,
-    source: `${TEK}; Corvus datasheet`,
+    source: `${TEK}; Corvus product page, Nov 2026`,
     status: 'source'
   },
   {
@@ -119,7 +119,7 @@ const listFor = (p: Params): Assumption[] => [
     source: 'DMA certificate of alternative design, 2018; Shift Clean Energy brochure (93 kg, read by the group)',
     status: 'source'
   },
-  { group: 'Battery', key: 'maxC', label: 'Maximum charge rate, new battery', value: `${MODULES['corvus-dolphin-power'].maxC} C`, source: TEK, status: 'source' },
+  { group: 'Battery', key: 'maxC', label: 'Maximum charge rate, new battery', value: `${MODULES['corvus-dolphin-power'].maxC} C into the battery`, source: `Corvus product page, Nov 2026 ("1.4 CP" charge); also ${TEK}`, status: 'source' },
   {
     group: 'Battery',
     key: 'todayMaxC',
@@ -437,7 +437,7 @@ export const formulasFor = (p: Params): Formula[] => [
   },
   {
     name: 'Charging power',
-    formula: `min(charger kW, ${MODULES['corvus-dolphin-power'].maxC} × capacity); ${p.quayPower_kW} kW of it serves the ship at the quay, the rest goes into the battery; the grid supplies ÷ ${p.chargeEfficiency}`,
+    formula: `at most ${MODULES['corvus-dolphin-power'].maxC} × capacity into the battery (Corvus's charge rating), plus the ${p.quayPower_kW} kW the ship uses at the quay, up to the charger's kW; overnight there is no quay load; the grid supplies ÷ ${p.chargeEfficiency}`,
     where: 'charging.ts › charging'
   },
   {

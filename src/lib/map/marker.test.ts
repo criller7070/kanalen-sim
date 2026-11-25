@@ -31,6 +31,6 @@ describe("the ferry marker's label", () => {
 
   it('docked: where, what and the battery', () => {
     const live = stateAt(day, 525);
-    expect(ferryLabel(live, crossing(DEFAULTS), 0, DEFAULTS.plugTime_min)).toBe('Thyborøn · charging · 84 %');
+    expect(ferryLabel(live, crossing(DEFAULTS), 0, DEFAULTS.plugTime_min)).toBe('Thyborøn · charging · 90 %');
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, type Params } from '../model/defaults';
+import { DEFAULTS, withModules, type Params } from '../model/defaults';
 import { simulateDay } from '../model/day';
 import { economy } from '../model/economy';
 import { weight } from '../model/weight';
@@ -23,16 +23,16 @@ describe('compare: Today against your scenario', () => {
     expect(row(rows, 'On battery (winter weekday)')).toMatchObject({ a: '6 %', b: '100 %', delta: '+94 pp' });
   });
 
-  it('diesel per year, from the estimated 168,000 l: Today 168,000 l, the default B 1,000 l, so −167,000 l as the verdict says', () => {
+  it('diesel per year, from the estimated 168,000 l: Today 168,000 l, the default B under 500 l, so −168,000 l as the verdict says', () => {
     const r = row(rows, 'Diesel per year (from the estimated 168,000 l)');
-    expect(r).toMatchObject({ a: '168,000 l', b: '1,000 l', delta: '−167,000 l' });
-    // The verdict's "Diesel saved: 167,000 l a year" is the same number.
+    expect(r).toMatchObject({ a: '168,000 l', b: '0 l', delta: '−168,000 l' });
+    // The verdict's "Diesel saved: about 168,000 l a year" is the same number.
     const saved = economy(DEFAULTS, simulateYear(DEFAULTS).electricShare).dieselAvoided_L;
-    expect(Math.round(saved / 1000) * 1000).toBe(167_000);
+    expect(Math.round(saved / 1000) * 1000).toBe(168_000);
   });
 
   it('a scenario that is not Today burns the estimated 168,000 l × (1 − its electric share), rounded to 1,000 l', () => {
-    const half = { ...DEFAULTS, batteryModules: 90 };
+    const half = withModules(DEFAULTS, 80);
     const s = sum(half);
     expect(s.dieselPerYear_L).toBeCloseTo(168_000 * (1 - simulateYear(half).electricShare), 6);
     const r = row(differences(sum(today), s), 'Diesel per year (from the estimated 168,000 l)');
@@ -65,8 +65,8 @@ describe('compare: Today against your scenario', () => {
     expect(differences(sum(DEFAULTS), { ...sum(DEFAULTS), speed_kn: 9 }).filter((r) => r.note)).toHaveLength(1);
   });
 
-  it('weight and draught: Today adds nothing, 96 modules add 2.2 t and 0.4 cm', () => {
-    expect(row(rows, 'Added weight')).toMatchObject({ a: '0.0 t', b: '2.2 t', delta: '+2.2 t' });
+  it('weight and draught: Today adds nothing, 96 modules add 2.1 t and 0.4 cm', () => {
+    expect(row(rows, 'Added weight')).toMatchObject({ a: '0.0 t', b: '2.1 t', delta: '+2.1 t' });
     expect(row(rows, 'Draught')).toMatchObject({ a: '2.200 m', b: '2.204 m', delta: '+0.4 cm' });
   });
 
@@ -81,10 +81,10 @@ describe('compare: Today against your scenario', () => {
     expect(same.every((r) => r.delta === 'no change')).toBe(true);
   });
 
-  it('a smaller B on the non-stop day: 93 % → 77 %, −16 pp with a typographic minus', () => {
+  it('a smaller B on the non-stop day: 98 % → 82 %, −16 pp with a typographic minus', () => {
     const a = { ...DEFAULTS, dayType: 'non-stop' as const };
     const b = applyToScenarios(a, a, 'modules', 80).b;
-    expect(row(differences(sum(a), sum(b)), 'On battery (non-stop)')).toMatchObject({ a: '93 %', b: '77 %', delta: '−16 pp' });
+    expect(row(differences(sum(a), sum(b)), 'On battery (non-stop)')).toMatchObject({ a: '98 %', b: '82 %', delta: '−16 pp' });
   });
 
   it('never prints NaN, Infinity or null', () => {

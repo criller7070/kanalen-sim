@@ -29,11 +29,11 @@ describe('battery sweep', () => {
 });
 
 describe('charger sweep', () => {
-  it('marks where the battery C-rate caps charging (96 modules: above 882 kW)', () => {
+  it('marks where the battery C-rate caps charging (96 modules: above 882 kW into the battery + 60 kW quay load)', () => {
     const s = chargerSweep(DEFAULTS);
     expect(s).toHaveLength(19);
-    expect(s.find((x) => x.charger_kW === 900)!.cLimited).toBe(true);
-    expect(s.find((x) => x.charger_kW === 850)!.cLimited).toBe(false);
+    expect(s.find((x) => x.charger_kW === 950)!.cLimited).toBe(true);
+    expect(s.find((x) => x.charger_kW === 900)!.cLimited).toBe(false);
   });
 
   it('Today charges by cable overnight only, so the charger size changes nothing by day', () => {
@@ -78,7 +78,9 @@ describe('what the sweeps carry for the charts', () => {
     const s = chargerSweep(DEFAULTS);
     const at = (kW: number) => s.find((x) => x.charger_kW === kW)!;
     expect(at(500).power_kW).toBe(500);
-    expect(at(1000).power_kW).toBeCloseTo(1.4 * DEFAULTS.batteryCapacity_kWh, 0);
+    expect(at(1000).power_kW).toBeCloseTo(1.4 * DEFAULTS.batteryCapacity_kWh + DEFAULTS.quayPower_kW, 0);
     expect(at(1000).cLimited).toBe(true);
+    expect(at(500).intoBattery_kW).toBe(440);
+    expect(at(1000).intoBattery_kW).toBeCloseTo(1.4 * DEFAULTS.batteryCapacity_kWh, 0);
   });
 });

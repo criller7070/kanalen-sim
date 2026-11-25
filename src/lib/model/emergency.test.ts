@@ -5,12 +5,12 @@ import { crossing } from './sailing';
 import { emergency, LEGAL_CHECKS } from './emergency';
 
 describe('emergency figures', () => {
-  it('fuel tank unknown → endurance null, not verified; 96 modules windy has 4 spare crossings at the low point', () => {
+  it('fuel tank unknown → endurance null, not verified; 96 modules windy has 5 spare crossings at the low point', () => {
     const e = emergency(DEFAULTS, simulateDay(DEFAULTS));
     expect(e.endurance_h).toBeNull();
     expect(e.verified).toBe(false);
     expect(e.target_h).toBe(8);
-    expect(e.unscheduledAtLowest).toBe(4);
+    expect(e.unscheduledAtLowest).toBe(5);
   });
 
   it('with a tank volume the endurance is tank ÷ litres per hour', () => {

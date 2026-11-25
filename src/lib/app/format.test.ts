@@ -30,13 +30,13 @@ describe('dayFacts', () => {
   const facts = (p: Params) => dayFacts(scheduleRows(p, simulateDay(p)));
 
   it('sums up the default winter weekday', () =>
-    expect(facts(DEFAULTS)).toBe('15 round trips · 15 fully on battery · round trip 32 min · charging 101–211 kWh per round trip'));
+    expect(facts(DEFAULTS)).toBe('15 round trips · 15 fully on battery · round trip 32 min · charging 108–189 kWh per round trip'));
 
   it('says so when Today never charges by day', () =>
     expect(facts(applyScenario(DEFAULTS, 'today'))).toBe('15 round trips · 0 fully on battery · round trip 32 min · no charging by day'));
 
   it('shows one figure when every stop charges the same', () =>
-    expect(facts({ ...DEFAULTS, dayType: 'non-stop' })).toBe('23 round trips · 14 fully on battery · round trip 32 min · charging 101 kWh per round trip'));
+    expect(facts({ ...DEFAULTS, dayType: 'non-stop' })).toBe('23 round trips · 19 fully on battery · round trip 32 min · charging 108 kWh per round trip'));
 });
 
 describe('verdictLines', () => {
@@ -49,11 +49,11 @@ describe('verdictLines', () => {
 describe('departure schedule charging cell', () => {
   const rows = scheduleRows(DEFAULTS, simulateDay(DEFAULTS));
 
-  it('a rush-hour stop that does not fill: kWh added and the minutes', () => expect(chargeCell(rows[0])).toBe('+101 kWh · 7 min'));
+  it('a rush-hour stop that does not fill: kWh added and the minutes', () => expect(chargeCell(rows[0])).toBe('+108 kWh · 7 min'));
 
   it('a stop that fills: when it is full, of how many minutes', () => {
     expect(chargeCell(rows[4])).toBe('+128 kWh · full after 9 of 27 min');
-    expect(chargeCell(rows[3])).toBe('+211 kWh · full after 15 of 27 min');
+    expect(chargeCell(rows[3])).toBe('+189 kWh · full after 13 of 27 min');
   });
 
   it('the last row is the night at Thyborøn, and says whether it refills', () => {
@@ -127,7 +127,7 @@ describe('the chart tooltip line', () => {
 
 describe('the lowest-battery line over the chart', () => {
   const rows = scheduleRows(DEFAULTS, simulateDay(DEFAULTS));
-  it('names both lowest returns', () => expect(lowestLine(rows)).toBe('lowest 56 % at 08:32 and 17:32'));
+  it('names both lowest returns', () => expect(lowestLine(rows)).toBe('lowest 60 % at 08:32 and 17:32'));
   it('many lowest returns are counted, not listed', () => {
     expect(lowestLine(rows.map((r) => ({ ...r, lowest: true, socReturn_pct: 10 })))).toBe('lowest 10 % at 06:32 and 14 more');
   });
@@ -241,7 +241,7 @@ describe('the Emergency sheet lines', () => {
   });
 
   it('the reserve line gives the crossings at the lowest point of the day and after the last departure', () => {
-    expect(reserveLine(em)).toMatch(/^4 crossings at the day's lowest point · [0-9]+ crossings? after the last departure$/);
+    expect(reserveLine(em)).toMatch(/^5 crossings at the day's lowest point · [0-9]+ crossings? after the last departure$/);
     expect(reserveLine({ ...em, unscheduledAtLowest: 1, unscheduledAfterLast: 1 })).toBe("1 crossing at the day's lowest point · 1 crossing after the last departure");
     expect(reserveLine({ ...em, unscheduledAtLowest: 0, unscheduledAfterLast: 0 })).toBe("No crossing at the day's lowest point · none after the last departure");
   });

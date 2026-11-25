@@ -17,8 +17,10 @@ export interface BatteryPoint {
 export interface ChargerPoint {
   charger_kW: number;
   electricShare: number;
-  /** Charging power into the ship (kW), the charger's, or the battery's C-rate limit when that is lower. */
+  /** What the ship draws from the charger (kW): the charger's, or the battery's C-rate limit plus the quay load when that is lower. */
   power_kW: number;
+  /** What goes into the battery (kW) after the quay load. */
+  intoBattery_kW: number;
   /** The battery's C-rate, not the charger, limits the charging power. */
   cLimited: boolean;
 }
@@ -52,7 +54,7 @@ export function chargerSweep(p: Params, from = CHARGER_RANGE.min, to = CHARGER_R
     const charger_kW = from + i * step;
     const q = { ...p, charger_kW };
     const c = charging(q);
-    points.push({ charger_kW, electricShare: simulateDay(q).totals.electricShare, power_kW: c.power_kW, cLimited: c.cLimited });
+    points.push({ charger_kW, electricShare: simulateDay(q).totals.electricShare, power_kW: c.power_kW, intoBattery_kW: c.intoBattery_kW, cLimited: c.cLimited });
   }
   return points;
 }

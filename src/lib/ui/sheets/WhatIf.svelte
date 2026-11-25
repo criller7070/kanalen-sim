@@ -63,7 +63,7 @@
       ? []
       : [{ from: limitFrom - 25, to: CHARGER_RANGE.max, label: 'Battery limit 1.4 C', fill: 'rgba(31, 111, 139, 0.10)', labelAt: 'bottom', labelFill: 'var(--ink-2)' }]
   );
-  const powerSeries = $derived<Series[]>([{ points: chargers.map((x) => [x.charger_kW, x.power_kW]), stroke: 'var(--sea)' }]);
+  const powerSeries = $derived<Series[]>([{ points: chargers.map((x) => [x.charger_kW, x.intoBattery_kW]), stroke: 'var(--sea)' }]);
   const powerY = { min: 0, max: 1000, ticks: [0, 500, 1000], format: (v: number) => num(v) };
   const cap_kW = $derived(b.maxC * b.batteryCapacity_kWh);
   const capLines = $derived(cap_kW <= CHARGER_RANGE.max ? [{ y: cap_kW, label: `Battery limit 1.4 C · ${num(cap_kW)} kW`, stroke: 'var(--ink-2)', dash: '5 3' }] : []);
@@ -72,7 +72,7 @@
   const noteKeys: Note[] = [
     { n: 1, text: 'Propeller law; the weather sets the power' },
     { n: 2, text: '6 t extra weight: ferry manager, 3 Nov 2026' },
-    { n: 3, text: '1.4 C: Drive, Teknisk information' }
+    { n: 3, text: '1.4 C: Corvus product page' }
   ];
 </script>
 
@@ -126,19 +126,19 @@
       <h2 id="wi-charger" class="lbl">Charger power</h2>
       <p class="lead">A bigger charger helps until the battery's own limit.</p>
       <p class="now">
-        <b>{num(b.charger_kW)} kW</b> · charging {num(chargeNow.power_kW)} kW · limited by {chargeNow.cLimited ? 'the battery' : 'the charger'}
+        <b>{num(b.charger_kW)} kW</b> · {num(chargeNow.intoBattery_kW)} kW into the battery · limited by {chargeNow.cLimited ? 'the battery' : 'the charger'}
       </p>
 
       <div class="cap lbl"><span>On battery, %</span></div>
       <div class="plot">
         <LineChart series={chargerShare} x={chargerX} y={shareY} bands={limitBands} cursor={b.charger_kW} cursorLabel="{num(b.charger_kW)} kW" label="Share on battery against charger power" />
       </div>
-      <div class="cap lbl"><span>Charging power, kW<sup class="ref">3</sup></span></div>
+      <div class="cap lbl"><span>Into the battery, kW<sup class="ref">3</sup></span></div>
       <div class="plot">
-        <LineChart series={powerSeries} x={chargerX} y={powerY} hlines={capLines} cursor={b.charger_kW} label="Charging power against charger power" />
+        <LineChart series={powerSeries} x={chargerX} y={powerY} hlines={capLines} cursor={b.charger_kW} label="Power into the battery against charger power" />
       </div>
       <p class="note">
-        {#if limitFrom !== null}Above {num(cap_kW)} kW the battery, not the charger, sets the charging power.{:else}With this battery the charger is never held back, up to {num(CHARGER_RANGE.max)} kW.{/if}
+        {#if limitFrom !== null}Above {num(cap_kW + b.quayPower_kW)} kW the battery, not the charger, sets the charging: {num(cap_kW)} kW into the battery, plus the {num(b.quayPower_kW)} kW the ship uses at the quay.{:else}With this battery the charger is never held back, up to {num(CHARGER_RANGE.max)} kW.{/if}
         {#if chargerPlateau && chargerPlateau.charger_kW > CHARGER_RANGE.min}The day is as good as it gets from {num(chargerPlateau.charger_kW)} kW.{/if}
       </p>
     </section>

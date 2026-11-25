@@ -16,9 +16,18 @@ describe('battery & charging', () => {
     expect(l.max).toBe(l.min);
   });
 
-  it('charging power used = min(charger, max C × capacity): 630 kWh at 1.5 C takes 945 of the 1000 kW', () => {
+  it('the C-rate limits the battery, not the ship: 630 kWh at 1.5 C takes 945 kW, plus the 60 kW quay load = 1005 kW, so a 1 MW charger is the limit', () => {
     const c = charging(DEFAULTS);
-    expect(c.power_kW).toBe(945);
+    expect(c.power_kW).toBe(1000);
+    expect(c.intoBattery_kW).toBe(940);
+    expect(c.cLimited).toBe(false);
+    expect(c.cRate).toBeCloseTo(940 / 630, 9);
+  });
+
+  it('a smaller battery is limited by its C-rate: 525 kWh at 1.5 C takes 787.5 kW, and the ship draws 847.5 kW with the quay load', () => {
+    const c = charging(withKnobs({ batteryCapacity_kWh: 525 }));
+    expect(c.power_kW).toBe(847.5);
+    expect(c.intoBattery_kW).toBe(787.5);
     expect(c.cLimited).toBe(true);
     expect(c.cRate).toBeCloseTo(1.5, 9);
   });
@@ -30,13 +39,13 @@ describe('battery & charging', () => {
   });
 
   it('while docked, 60 kW of the charging power feeds the quay load and the rest goes into the battery', () => {
-    expect(charging(DEFAULTS).intoBattery_kW).toBe(885);
+    expect(charging(withKnobs({ charger_kW: 800 })).intoBattery_kW).toBe(740);
     expect(charging(withKnobs({ charger_kW: 40 })).intoBattery_kW).toBe(0);
   });
 
-  it('current at 800 V DC is I = P / V = 1181 A, well inside the ZPP800 limits', () => {
+  it('current at 800 V DC is I = P / V = 1250 A, well inside the ZPP800 limits', () => {
     const c = charging(DEFAULTS);
-    expect(c.current_A).toBeCloseTo(1181.25, 2);
+    expect(c.current_A).toBeCloseTo(1250, 2);
     expect(c.overCurrent).toBe(false);
     expect(c.overVoltage).toBe(false);
   });
@@ -47,13 +56,17 @@ describe('battery & charging', () => {
   });
 
   it('the grid has to deliver the charging power ÷ 0.92', () => {
-    expect(charging(DEFAULTS).grid_kW).toBeCloseTo(1027.2, 1);
+    expect(charging(DEFAULTS).grid_kW).toBeCloseTo(1087.0, 1);
   });
 
   it("today's cable is only connected overnight: nothing at daytime stops, 39 kW at night", () => {
     const c = charging(applyScenario(DEFAULTS, 'today'));
     expect(c.dayPower_kW).toBe(0);
     expect(c.nightPower_kW).toBe(39);
-    expect(charging(DEFAULTS).dayPower_kW).toBe(945);
+    expect(charging(DEFAULTS).dayPower_kW).toBe(1000);
+  });
+
+  it('overnight there is no quay load, so the battery takes up to its C-rate: 945 of the 1000 kW', () => {
+    expect(charging(DEFAULTS).nightPower_kW).toBe(945);
   });
 });

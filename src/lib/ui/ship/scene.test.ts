@@ -37,8 +37,8 @@ describe('the scene at a moment', () => {
     expect(sceneAt(stateAt(d, 366))).toMatchObject({ flow: 'battery', cars: 'aboard' });
   });
 
-  it('charging at 882 kW gives a strong flow; sailing turns the propellers by power', () => {
-    expect(sceneAt(stateAt(d, 525)).flowStrength).toBeCloseTo(0.882, 2);
+  it('charging at 942 kW gives a strong flow; sailing turns the propellers by power', () => {
+    expect(sceneAt(stateAt(d, 525)).flowStrength).toBeCloseTo(0.942, 2);
     const live = stateAt(d, 366);
     expect(sceneAt(live).propeller).toBeGreaterThan(0);
     expect(sceneAt(live).propeller).toBeCloseTo(live.load_kW / 748, 6);

@@ -19,15 +19,15 @@ const closeAll = (actual: number[], expected: number[], digits = 6) => {
 const kWh = (s: Segment, key: 'load_kW' | 'battery_kW' | 'diesel_kW' | 'shore_kW') => (s[key] * (s.t1 - s.t0)) / 60;
 
 describe('day simulation – trip by trip, as in the spreadsheet', () => {
-  it('the first round trip of the 630 kWh ferry: 567 → 512 → 507.5 → 452.5 kWh, then 3.5 min of charging adds 51.6 kWh', () => {
+  it('the first round trip of the 630 kWh ferry: 567 → 512 → 507.5 → 452.5 kWh, then 3.5 min of charging adds 54.8 kWh', () => {
     const t = sim(solution630, 'winter-weekday').trips[0];
     expect(t.socDepart_kWh).toBe(567);
     expect(t.socArriveAgger_kWh).toBeCloseTo(512, 6);
     expect(t.socDepartAgger_kWh).toBeCloseTo(507.5, 6);
     expect(t.socArriveThyboron_kWh).toBeCloseTo(452.5, 6);
     expect(t.dockThyboron_min).toBeCloseTo(4.5, 6);
-    expect(t.charged_kWh).toBeCloseTo(51.625, 6); // (945 − 60) kW × (4.5 − 1) min
-    expect(t.socNext_kWh).toBeCloseTo(504.125, 6);
+    expect(t.charged_kWh).toBeCloseTo(54.8333, 4); // (1000 − 60) kW × (4.5 − 1) min: 1.5 C would allow 945 kW into the battery
+    expect(t.socNext_kWh).toBeCloseTo(507.3333, 4);
   });
 
   it('the round trip keeps the timetable: Thyborøn 06:00 → Agger 06:15½, Agger 06:20 → Thyborøn 06:35½', () => {
@@ -38,12 +38,12 @@ describe('day simulation – trip by trip, as in the spreadsheet', () => {
     expect(t.lateAgger_min).toBe(0);
   });
 
-  it('630 kWh: the morning peak draws the battery down to 263.9 kWh at 08:35, and the next stop refills it', () => {
+  it('630 kWh: the morning peak draws the battery down to 273.5 kWh at 08:35, and the next stop refills it', () => {
     const d = sim(solution630, 'winter-weekday');
-    closeAll(d.trips.slice(0, 4).map((t) => t.socArriveThyboron_kWh), [452.5, 389.625, 326.75, 263.875]);
+    closeAll(d.trips.slice(0, 4).map((t) => t.socArriveThyboron_kWh), [452.5, 392.8333, 333.1667, 273.5], 4);
     expect(d.trips[3].socNext_kWh).toBe(567);
-    expect(d.totals.minArrivalThyboron_kWh).toBeCloseTo(263.875, 6);
-    expect(d.totals.minSoc_kWh).toBeCloseTo(263.875, 6);
+    expect(d.totals.minArrivalThyboron_kWh).toBeCloseTo(273.5, 6);
+    expect(d.totals.minSoc_kWh).toBeCloseTo(273.5, 6);
   });
 
   it('840 kWh takes the full 1000 kW and only goes down to 462.5 kWh', () => {
@@ -52,13 +52,13 @@ describe('day simulation – trip by trip, as in the spreadsheet', () => {
     expect(d.totals.minArrivalThyboron_kWh).toBeCloseTo(462.5, 6);
   });
 
-  it('the battery never charges above socMax: a 24.5 min stop charges at 885 kW until full, then only feeds the quay load', () => {
+  it('the battery never charges above socMax: a 24.5 min stop charges at 940 kW until full, then only feeds the quay load', () => {
     const d = sim(solution630, 'winter-weekday');
     const stop = d.segments.filter((s) => s.trip === 4 && s.quay === 'thyboron' && s.t0 >= d.trips[3].arriveThyboron);
     expect(stop.map((s) => s.kind)).toEqual(['plug', 'shore', 'shore', 'plug']);
-    closeAll(stop.map((s) => s.battery_kW), [0, 885, 0, 0]);
-    closeAll(stop.map((s) => s.shore_kW), [0, 945, 60, 0]);
-    expect(stop[1].t1 - stop[1].t0).toBeCloseTo((303.125 / 885) * 60, 6); // 263.875 → 567 kWh
+    closeAll(stop.map((s) => s.battery_kW), [0, 940, 0, 0]);
+    closeAll(stop.map((s) => s.shore_kW), [0, 1000, 60, 0]);
+    expect(stop[1].t1 - stop[1].t0).toBeCloseTo((293.5 / 940) * 60, 6); // 273.5 → 567 kWh
     expect(stop[2].soc1_kWh).toBe(567);
   });
 });
@@ -90,11 +90,11 @@ describe('day simulation – energy of the day', () => {
     expect(t.dock_kWh).toBeCloseTo(290.5, 6);
   });
 
-  it('non-stop: once the 630 kWh battery is down at its minimum the generators cover 993.75 kWh → 63.6 % electric', () => {
+  it('non-stop: once the 630 kWh battery is down at its minimum the generators cover 923.17 kWh → 66.2 % electric', () => {
     const t = sim(solution630, 'non-stop').totals;
-    expect(t.diesel_kWh).toBeCloseTo(993.75, 6);
-    expect(t.electricShare).toBeCloseTo(0.63632, 4);
-    expect(t.dieselLitres).toBeCloseTo(993.75 * 0.257, 6);
+    expect(t.diesel_kWh).toBeCloseTo(923.1667, 4);
+    expect(t.electricShare).toBeCloseTo(1 - 923.1667 / 2732.5, 4);
+    expect(t.dieselLitres).toBeCloseTo(923.1667 * 0.257, 3);
   });
 
   it('non-stop with 840 kWh: 755.2 kWh diesel → 72.4 % electric', () => {
@@ -331,10 +331,10 @@ describe('stateAt – one instant of the animated day', () => {
     const charging = stateAt(d, 398);
     expect(charging.kind).toBe('shore');
     expect(charging.plug).toBe(1);
-    expect(charging.shore_kW).toBe(945);
-    expect(charging.battery_kW).toBe(885);
-    expect(charging.soc_kWh).toBeCloseTo(482, 6); // 452.5 + 885 kW × 2 min
-    expect(charging.shore_kWh).toBeCloseTo(31.5, 6); // 945 kW × 2 min
+    expect(charging.shore_kW).toBe(1000);
+    expect(charging.battery_kW).toBe(940);
+    expect(charging.soc_kWh).toBeCloseTo(483.8333, 4); // 452.5 + 940 kW × 2 min
+    expect(charging.shore_kWh).toBeCloseTo(33.3333, 4); // 1000 kW × 2 min
 
     const unplugging = stateAt(d, 399.75);
     expect(unplugging.kind).toBe('plug');

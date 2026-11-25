@@ -17,16 +17,16 @@ describe('formatClock', () => {
 });
 
 describe('departure schedule', () => {
-  it('15 rows, rush = trips 1–3 and 11–13, lowest = trips 4 and 14 at 56 %, last row overnight', () => {
+  it('15 rows, rush = trips 1–3 and 11–13, lowest = trips 4 and 14 at 60 %, last row overnight', () => {
     const r = scheduleRows(DEFAULTS, simulateDay(DEFAULTS));
     expect(r).toHaveLength(15);
     expect(r.filter((x) => x.rush).map((x) => x.n)).toEqual([1, 2, 3, 11, 12, 13]);
     expect(r.filter((x) => x.lowest).map((x) => x.n)).toEqual([4, 14]);
-    expect(Math.round(r[3].socReturn_pct)).toBe(56);
+    expect(Math.round(r[3].socReturn_pct)).toBe(60);
     expect(r[0].available_min).toBeCloseTo(7.4, 1);
-    expect(r[0].added_kWh).toBeCloseTo(100.8, 0);
+    expect(r[0].added_kWh).toBeCloseTo(108.1, 0);
     expect(r[0].fullAfter_min).toBeNull();
-    expect(r[4].fullAfter_min).toBeCloseTo(9.4, 0);
+    expect(r[4].fullAfter_min).toBeCloseTo(8.7, 0);
     expect(r[14].overnight).toBe(true);
     expect(r.filter((x) => x.overnight)).toHaveLength(1);
   });

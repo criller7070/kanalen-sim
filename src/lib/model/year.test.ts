@@ -17,11 +17,11 @@ describe('year', () => {
     expect(y.energy_kWh).toBeCloseTo(698_764.5, 3);
   });
 
-  it('630 kWh: only the 20 non-stop days need diesel – 19,875 kWh → 97.16 % electric', () => {
+  it('630 kWh: only the 20 non-stop days need diesel – 18,463 kWh → 97.36 % electric', () => {
     const y = simulateYear(DEFAULTS, SHEET);
-    expect(y.diesel_kWh).toBeCloseTo(20 * 993.75, 3);
-    expect(y.electricShare).toBeCloseTo(0.971557, 5);
-    expect(y.dieselLitres).toBeCloseTo(19_875 * 0.257, 3);
+    expect(y.diesel_kWh).toBeCloseTo(20 * 923.1667, 2);
+    expect(y.electricShare).toBeCloseTo(1 - (20 * 923.1667) / 698_764.5, 5);
+    expect(y.dieselLitres).toBeCloseTo(20 * 923.1667 * 0.257, 2);
   });
 
   it('840 kWh: 97.84 % electric', () => {
@@ -45,7 +45,7 @@ describe('year', () => {
 
   it('more non-stop days mean more diesel', () => {
     const y = simulateYear({ ...DEFAULTS, nonStopDays: 40 }, SHEET);
-    expect(y.diesel_kWh).toBeCloseTo(40 * 993.75, 3);
+    expect(y.diesel_kWh).toBeCloseTo(40 * 923.1667, 2);
     expect(y.byDayType.find((d) => d.id === 'summer-weekday')!.days).toBe(26);
   });
 

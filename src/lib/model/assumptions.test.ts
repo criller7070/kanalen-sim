@@ -158,9 +158,9 @@ describe('the assumptions sheet content', () => {
     expect(text).toContain('P_ref × (v ÷ 10.5)³');
     expect(text).toContain('748 kW');
     expect(text).toContain('2.5 min');
-    expect(text).toContain('1.4 × capacity');
+    expect(text).toContain('1.4 × capacity into the battery');
     expect(text).toContain('60 kW');
-    expect(text).toContain('46.5 kg');
+    expect(text).toContain('45.5 kg');
     expect(text).toContain('93 kg');
     expect(text).toContain('5 t/cm');
     expect(FORMULAS.length).toBeGreaterThanOrEqual(6);

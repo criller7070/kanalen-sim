@@ -12,7 +12,8 @@
  *   [tt]       thyboronagger.dk timetable (via the v2 brief)
  *   [onboard]  Onboard data 28 Oct 2026 via the v2 brief: BlueFlow log, Emerson screens, daily log
  *   [v2]       The v2 brief and the group's spreadsheet ("Chosen solution", "Business case")
- *   [corvus]   Corvus Energy datasheets
+ *   [corvus]   Corvus Energy's product page for the Dolphin NxtGen ESS (Power), read 25 Nov 2026:
+ *              corvusenergy.com/products/corvus-dolphin-nxtgen-ess-power#specs
  *   [shift]    Shift Clean Energy (formerly PBES) corporate overview, read by the group
  *   [zinus]    Zinus ZPP800 product sheet
  *   [zinus-quote] Zinus's price quote to the group for the ZPP500MCS
@@ -227,13 +228,17 @@ export interface ModuleType {
 }
 
 export const MODULES: Record<ModuleTypeId, ModuleType> = {
-  /** [corvus] 6.56 kWh and 46.5 kg per module; [tek] 1.4 C maximum charge rate. */
+  /**
+   * [corvus] 6.56 kWh and 45.5 kg per module; "C-Rate - Continuous (Discharge / Charge): 1.4 CP / 1.4 CP", which
+   * [tek] also gives. The C-rate is the battery's own rating, so it limits only the power into the battery
+   * (charging.ts). An older datasheet, via the v2 brief, had 46.5 kg.
+   */
   'corvus-dolphin-power': {
     name: 'Corvus Dolphin NxtGen Power',
     kWh: 6.56,
-    kg: 46.5,
+    kg: 45.5,
     maxC: 1.4,
-    source: 'Corvus datasheet (kWh, kg); Drive "Teknisk information" (1.4 C)'
+    source: 'Corvus product page, Nov 2026 (kWh, kg, 1.4 C charge); also Drive "Teknisk information" (1.4 C)'
   },
   /** [dma] Today's 24 modules = 156 kWh; [shift] 93 kg per module. 1.5 C is an ASSUMPTION. */
   'pbes-power65': {
