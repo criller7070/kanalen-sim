@@ -10,12 +10,16 @@
     subtitle?: string;
     /** Top right of the header: the verdict plate on the sheets that have one. */
     aside?: Snippet;
+    /** Left of the tabs: a button that opens a panel ("Your choices" on The day). */
+    tools?: Snippet;
+    /** Floats over the whole frame (the "Your choices" side bar on The day). */
+    overlay?: Snippet;
     /** Left of the footer: the keyed source notes. */
     notes?: Snippet;
     children: Snippet;
   }
 
-  let { title, subtitle, aside, notes, children }: Props = $props();
+  let { title, subtitle, aside, tools, overlay, notes, children }: Props = $props();
 
   const ROWS = ['A', 'B', 'C', 'D'];
   const COLS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -31,7 +35,10 @@
       <div class="title">
         <h1>M/F Kanalen</h1>
         <p><b>{title}</b>{#if subtitle}{` · ${subtitle}`}{/if}</p>
-        <SheetTabs />
+        <div class="tabrow">
+          {#if tools}{@render tools()}{/if}
+          <SheetTabs />
+        </div>
       </div>
       {#if aside}<div class="aside">{@render aside()}</div>{/if}
     </header>
@@ -40,6 +47,7 @@
       {#if notes}{@render notes()}{/if}
       <Footer />
     </footer>
+    {#if overlay}{@render overlay()}{/if}
   </div>
 </div>
 
@@ -104,6 +112,12 @@
     display: flex;
     flex-direction: column;
     gap: 0.875rem;
+  }
+
+  .tabrow {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
   }
 
   h1 {

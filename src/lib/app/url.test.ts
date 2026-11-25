@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyScenario, DEFAULTS } from '../model/defaults';
-import { decodeState, encodeState, panelFromSearch, scenariosFromUrl, urlFromScenarios } from './url';
+import { choicesFromSearch, decodeState, encodeState, panelFromSearch, scenariosFromUrl, urlFromScenarios } from './url';
 
 describe('URL state', () => {
   it('round-trips the defaults to an empty query', () => expect(encodeState(decodeState(''))).toBe(''));
@@ -66,5 +66,14 @@ describe('?panel= (for screenshots)', () => {
     expect(panelFromSearch('?panel=chart')).toBe('chart');
     expect(panelFromSearch('?panel=nonsense')).toBe('chart');
     expect(panelFromSearch('')).toBe('chart');
+  });
+});
+
+describe('?choices= (for screenshots)', () => {
+  it('?choices=open starts with the Your choices side bar open; anything else, or nothing, starts it closed', () => {
+    expect(choicesFromSearch('?choices=open')).toBe(true);
+    expect(choicesFromSearch('?sheet=day&choices=open&t=540')).toBe(true);
+    expect(choicesFromSearch('?choices=closed')).toBe(false);
+    expect(choicesFromSearch('')).toBe(false);
   });
 });

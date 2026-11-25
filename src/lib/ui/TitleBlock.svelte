@@ -34,18 +34,7 @@
 </script>
 
 <div class="tb">
-  <div class="cell head">
-    <div class="row">
-      <h2 class="lbl">Your choices</h2>
-      <div class="tools">
-        <button type="button" class="link" onclick={() => app.reset()}>Reset</button>
-        <button type="button" class="link" onclick={share}>{copied ? 'Link copied' : 'Share link'}</button>
-        <button type="button" class="link" onclick={exportCsv} title="The departure schedule as a spreadsheet file">Export CSV</button>
-        <button type="button" class="toggle" aria-pressed={app.compare} onclick={() => app.toggleCompare()}><i></i>Compare with Today</button>
-      </div>
-    </div>
-    <p class="facts">{facts}</p>
-  </div>
+  <p class="facts">{facts}</p>
 
   <div class="cell">
     <div>
@@ -110,7 +99,7 @@
     </div>
   </div>
 
-  <div class="cell wide">
+  <div class="cell">
     <div>
       <div class="k lbl">Day</div>
       <div class="v sm">
@@ -137,69 +126,56 @@
       {/each}
     </div>
   </div>
+
+  <div class="foot">
+    <button type="button" class="toggle" aria-pressed={app.compare} onclick={() => app.toggleCompare()}><i></i>Compare with Today</button>
+    <div class="tools">
+      <button type="button" class="link" onclick={() => app.reset()}>Reset</button>
+      <button type="button" class="link" onclick={share}>{copied ? 'Link copied' : 'Share link'}</button>
+      <button type="button" class="link" onclick={exportCsv} title="The departure schedule as a spreadsheet file">Export CSV</button>
+    </div>
+  </div>
 </div>
 
 <style>
   .tb {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: auto 1fr 1fr;
-    height: 100%;
-  }
-
-  .cell {
-    border-left: 1px solid var(--hair);
-    border-top: 1px solid var(--hair);
-    padding: 0.5rem 0.75rem 0.5rem;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    min-width: 0;
-  }
-
-  .cell:nth-child(3n + 2) {
-    border-left: 0;
-  }
-
-  .wide {
-    grid-column: span 2;
-    border-left: 0;
-  }
-
-  .head {
-    grid-column: 1 / -1;
-    border: 0;
-    padding: 0.5rem 0.75rem 0.4rem;
-    gap: 0.2rem;
-  }
-
-  .row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-
-  h2 {
-    margin: 0;
-    font-size: 0.875rem;
-    letter-spacing: 0.08em;
-    color: var(--ink);
-  }
-
-  .tools {
-    display: flex;
-    align-items: center;
-    gap: 0.875rem;
+    flex: 1;
+    min-height: 0;
   }
 
   .facts {
     margin: 0;
+    padding: 0.5rem 1rem;
     font-size: 0.8125rem;
     color: var(--ink-2);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    border-bottom: 1px solid var(--hair);
+  }
+
+  .cell {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.625rem;
+    min-width: 0;
+    padding: 0.875rem 1rem 0.75rem;
+    border-bottom: 1px solid var(--hair);
+  }
+
+  .foot {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem 1rem;
+    border-top: 1px solid var(--ink);
+  }
+
+  .tools {
+    display: flex;
+    gap: 1rem;
   }
 
   .k {
@@ -210,14 +186,14 @@
 
   .v {
     font-weight: 600;
-    font-size: 1.5625rem;
+    font-size: 1.875rem;
     line-height: 1.05;
     margin-top: 0.125rem;
     white-space: nowrap;
   }
 
   .v.sm {
-    font-size: 1.25rem;
+    font-size: 1.375rem;
   }
 
   .v small {
@@ -311,7 +287,7 @@
     width: 100%;
     height: 1.125rem;
     background: transparent;
-    margin: 0.375rem 0 0;
+    margin: 0.625rem 0 0;
     cursor: pointer;
   }
 
@@ -365,19 +341,23 @@
 
   .seg {
     display: flex;
+    flex-wrap: wrap;
     border: 1px solid var(--ink);
     margin-top: 0.375rem;
+    overflow: hidden;
   }
 
   .seg button {
-    flex: 1;
+    flex: 1 0 33%;
     font: 600 0.8125rem/1.1 var(--label);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     background: none;
     border: 0;
     border-left: 1px solid var(--ink);
-    padding: 0.35rem 0.125rem;
+    border-top: 1px solid var(--ink);
+    margin-top: -1px;
+    padding: 0.45rem 0.25rem;
     color: var(--ink);
     cursor: pointer;
     transition:
@@ -385,7 +365,7 @@
       color var(--motion);
   }
 
-  .seg button:first-child {
+  .seg button:nth-child(3n + 1) {
     border-left: 0;
   }
 

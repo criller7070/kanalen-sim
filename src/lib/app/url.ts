@@ -146,3 +146,8 @@ export function urlFromScenarios(a: Params, b: Params, compare: boolean): UrlSta
 export function panelFromSearch(search: string): 'chart' | 'schedule' {
   return new URLSearchParams(search).get('panel') === 'schedule' ? 'schedule' : 'chart';
 }
+
+/** Whether an address asks for the Your choices side bar to start open: `?choices=open`. Read once, never written back. */
+export function choicesFromSearch(search: string): boolean {
+  return new URLSearchParams(search).get('choices') === 'open';
+}

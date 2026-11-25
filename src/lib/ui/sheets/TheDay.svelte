@@ -2,12 +2,13 @@
   import { onMount } from 'svelte';
   import { app } from '$lib/app/state.svelte';
   import { clock, dayWindow } from '$lib/app/clock.svelte';
-  import { panelFromSearch } from '$lib/app/url';
+  import { choicesFromSearch, panelFromSearch } from '$lib/app/url';
   import { lowestLine, momentParts, num } from '$lib/app/format';
   import { NM_M, UI_DAY_TYPES, WEATHER, type WeatherId } from '$lib/model/defaults';
   import Sheet from '../Sheet.svelte';
   import Verdict from '../Verdict.svelte';
   import TitleBlock from '../TitleBlock.svelte';
+  import ChoicesPanel from '../ChoicesPanel.svelte';
   import Notes, { type Note } from '../Notes.svelte';
   import ShipProfile from '../ship/ShipProfile.svelte';
   import PlayBar from '../PlayBar.svelte';
@@ -21,9 +22,23 @@
 
   /** The bottom band's middle panel; `?panel=schedule` opens the schedule (for screenshots), read once. */
   let panel = $state<'chart' | 'schedule'>('chart');
+  /** The "Your choices" side bar floats over the sheet; closed to start with, `?choices=open` opens it (for screenshots). */
+  let choicesOpen = $state(false);
+  let choicesButton = $state<HTMLButtonElement>();
   onMount(() => {
     panel = panelFromSearch(location.search);
+    choicesOpen = choicesFromSearch(location.search);
   });
+
+  function setChoices(open: boolean) {
+    choicesOpen = open;
+    // Closing hands the focus back to the button that opened it.
+    if (!open) choicesButton?.focus({ preventScroll: true });
+  }
+
+  function onkey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && choicesOpen) setChoices(false);
+  }
 
   /** Short forms of the sources in `WEATHER`, to fit the notes strip. */
   const WEATHER_NOTE: Record<WeatherId, string> = {
@@ -55,7 +70,21 @@
   ]);
 </script>
 
+<svelte:window onkeydown={onkey} />
+
 <Sheet title="A day on battery" {subtitle}>
+  {#snippet tools()}
+    <button
+      type="button"
+      class="open"
+      bind:this={choicesButton}
+      aria-expanded={choicesOpen}
+      aria-label="Open your choices"
+      onclick={() => setChoices(true)}
+    >
+      <svg viewBox="0 0 16 14" aria-hidden="true"><path d="M0 1.5h16M0 7h16M0 12.5h16" /></svg>Your choices
+    </button>
+  {/snippet}
   {#snippet aside()}
     {#if app.compare}
       <!-- In Compare the verdicts sit in the halves, so the clock takes the verdict's place. -->
@@ -125,11 +154,14 @@
           {/if}
         </div>
       </section>
-      <section aria-label="Your choices">
-        <TitleBlock />
-      </section>
     </div>
   </div>
+
+  {#snippet overlay()}
+    <ChoicesPanel open={choicesOpen} onclose={() => setChoices(false)}>
+      <TitleBlock />
+    </ChoicesPanel>
+  {/snippet}
 
   {#snippet notes()}
     <Notes keys={noteKeys} />
@@ -148,6 +180,34 @@
   .drawing {
     position: relative;
     min-height: 0;
+  }
+
+  .open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5625rem;
+    font: 600 0.875rem/1 var(--label);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 0.5rem 0.875rem;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color var(--motion);
+  }
+
+  .open:hover {
+    background: var(--paper-2);
+  }
+
+  .open svg {
+    width: 1rem;
+    height: 0.875rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
   }
 
   .playbar {
@@ -189,7 +249,7 @@
 
   .band {
     display: grid;
-    grid-template-columns: 27% minmax(0, 1fr) 37%;
+    grid-template-columns: 36% minmax(0, 1fr);
     border-top: 1.5px solid var(--ink);
     min-height: 0;
   }
