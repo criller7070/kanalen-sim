@@ -32,7 +32,7 @@ export interface Assumption {
 const thousands = (x: number) => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 /** 1.6000000000000001 → "1.6". */
 const num = (x: number, digits = 2) => String(Number(x.toFixed(digits)));
-const mkr = (x: number) => `${num(x, 1)} M kr`;
+const mkr = (x: number) => `${num(x, 1)} mio. kr`;
 
 const TEK = 'Drive: Teknisk information til prototype';
 const SPEC = 'Drive: Kanalan teknisk specifikation';
@@ -44,7 +44,7 @@ const ENS_STANDARD = 'Energistyrelsen: standard assumptions of 2 Mar 2026';
 const ENS_EL = "Energistyrelsen's electricity emission factor 2025–2035 (24 Sep 2025)";
 const ECONOMY = 'Economy, ex VAT';
 const ZINUS_QUOTE = "Zinus's price quote to the group";
-const TOWER_ESTIMATE = `Group estimate: ${ZPP800_PRICE_VS_ZPP500MCS} × Zinus's quote for the ZPP500MCS (${num(ZPP500MCS.quote_mkr, 1)} M kr); Zinus does not publish the ZPP800 price`;
+const TOWER_ESTIMATE = `Group estimate: ${ZPP800_PRICE_VS_ZPP500MCS} × Zinus's quote for the ZPP500MCS (${num(ZPP500MCS.quote_mkr, 1)} mio. kr); Zinus does not publish the ZPP800 price`;
 
 /**
  * A price the business case needs. While it is null in defaults.ts it reads "Unknown – no source yet" and says who can

@@ -91,8 +91,8 @@ describe('assumptions', () => {
   });
 
   it("the ZPP800 tower price is an assumption: the group's estimate from Zinus's ZPP500MCS quote", () => {
-    expect(byKey('connectorTower_mkr')).toMatchObject({ status: 'assumption', value: 'About 7.2 M kr', confirmWith: 'Zinus' });
-    expect(byKey('connectorTower_mkr')!.source).toMatch(/^Group estimate: 6 × Zinus's quote for the ZPP500MCS \(1\.2 M kr\)/);
+    expect(byKey('connectorTower_mkr')).toMatchObject({ status: 'assumption', value: 'About 7.2 mio. kr', confirmWith: 'Zinus' });
+    expect(byKey('connectorTower_mkr')!.source).toMatch(/^Group estimate: 6 × Zinus's quote for the ZPP500MCS \(1.2 mio. kr\)/);
   });
 
   it('the 10–90 % battery window is an assumption to confirm with Corvus', () => {
@@ -126,8 +126,8 @@ describe('supplier facts', () => {
 
   it("prices: the ZPP500MCS is Zinus's quote, the ZPP800 the group's labelled estimate, the HYC1000 unknown", () => {
     const [zpp800, zpp500, hyc] = SUPPLIERS;
-    expect(zpp500.price).toBe("1.2 M kr: Zinus's quote to the group");
-    expect(zpp800.price).toBe('About 7.2 M kr: group estimate, 6 × the ZPP500MCS quote');
+    expect(zpp500.price).toBe("1.2 mio. kr: Zinus's quote to the group");
+    expect(zpp800.price).toBe('About 7.2 mio. kr: group estimate, 6 × the ZPP500MCS quote');
     expect(hyc.price).toMatch(/^Unknown/);
   });
 
@@ -193,8 +193,8 @@ describe('assumptions with numbers from the group sheet', () => {
 
   it("a quote for the tower replaces the group's estimate", () => {
     const { list, suppliers } = listFor(row('connectorTower_mkr', 6.5, 'Quote from Zinus, 20 Nov 2026'));
-    expect(find(list, 'connectorTower_mkr')).toMatchObject({ value: '6.5 M kr', status: 'source' });
-    expect(suppliers[0].price.startsWith('6.5 M kr: ')).toBe(true);
+    expect(find(list, 'connectorTower_mkr')).toMatchObject({ value: '6.5 mio. kr', status: 'source' });
+    expect(suppliers[0].price.startsWith('6.5 mio. kr: ')).toBe(true);
   });
 
   it('the battery window from the sheet stays an assumption', () => {
