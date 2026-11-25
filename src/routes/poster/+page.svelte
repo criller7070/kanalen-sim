@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { base } from '$app/paths';
   import { app } from '$lib/app/state.svelte';
   import { decodeState, scenariosFromUrl } from '$lib/app/url';
   import { lowestLine, num } from '$lib/app/format';
@@ -70,7 +71,37 @@
   <text class="foot" x="30" y={POSTER.h - 24}>Prototype by DTU Innovation Pilot group 15 for Lemvig Kommune · estimates, not official figures.</text>
 </svg>
 
+<!-- The verdict banner as a picture to copy (right-click, Copy image) or download. A snapshot of the starting scenario; not printed. -->
+<section class="banner">
+  <img src="{base}/poster/runs-100-percent-on-battery.png" alt="Runs 100 % on battery. All 30 crossings, 0 litres of diesel today." width="1310" height="350" />
+  <a href="{base}/poster/runs-100-percent-on-battery.png" download>Download PNG</a>
+</section>
+
 <style>
+  .banner {
+    padding: 24px;
+    background: #fff;
+    font-family: var(--text);
+  }
+
+  .banner img {
+    display: block;
+    width: 655px;
+    max-width: 100%;
+    height: auto;
+    margin-bottom: 8px;
+  }
+
+  .banner a {
+    color: var(--sea);
+  }
+
+  @media print {
+    .banner {
+      display: none;
+    }
+  }
+
   @page {
     size: 841mm 594mm;
     margin: 0;
