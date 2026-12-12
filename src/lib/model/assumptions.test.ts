@@ -174,7 +174,7 @@ describe('the assumptions sheet content', () => {
 });
 
 describe('assumptions with numbers from the group sheet', () => {
-  const row = (code: string, value: number, source = 'Quote from Corvus, 20 Nov 2026', date = '20 Nov 2026'): SheetRow => ({ code, value, source, date });
+  const row = (code: string, value: number, source = 'Example source', date = '20 Nov 2026'): SheetRow => ({ code, value, source, date });
   const listFor = (...rows: SheetRow[]) => {
     const { params, supplied } = applySheet(DEFAULTS, rows);
     return { list: assumptionsFor(params, supplied), suppliers: suppliersFor(params, supplied) };
@@ -183,7 +183,7 @@ describe('assumptions with numbers from the group sheet', () => {
 
   it('a number from the sheet shows its source and date', () => {
     const a = find(listFor(row('batteryPrice_eurPerKWh', 600)).list, 'batteryPrice_eurPerKWh');
-    expect(a).toMatchObject({ value: '€600 per kWh', source: 'Quote from Corvus, 20 Nov 2026 (20 Nov 2026)', status: 'source' });
+    expect(a).toMatchObject({ value: '€600 per kWh', source: 'Example source (20 Nov 2026)', status: 'source' });
     expect(a?.confirmWith).toBeUndefined();
   });
 
@@ -216,8 +216,8 @@ describe('assumptions with numbers from the group sheet', () => {
 
 describe('assumptions that follow the numbers in use', () => {
   it('a fuel tank volume from the sheet shows on its row', () => {
-    const { params, supplied } = applySheet(DEFAULTS, [{ code: 'fuelTank_L', value: 3000, source: 'Operator email', date: '' }]);
-    expect(assumptionsFor(params, supplied).find((a) => a.key === 'fuelTank_L')).toMatchObject({ value: '3,000 l', status: 'source', source: 'Operator email' });
+    const { params, supplied } = applySheet(DEFAULTS, [{ code: 'fuelTank_L', value: 3000, source: 'Example source', date: '' }]);
+    expect(assumptionsFor(params, supplied).find((a) => a.key === 'fuelTank_L')).toMatchObject({ value: '3,000 l', status: 'source', source: 'Example source' });
   });
 
   it('the limitations name the highest charge in use', () => {

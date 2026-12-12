@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULTS } from './defaults';
 import { applySheet, rowsFromGviz, SHEET_RULES, type SheetRow } from './sheet';
 
-const row = (code: string, value: number | null, source = 'Quote from Corvus, 20 Nov 2026', date = '20 Nov 2026'): SheetRow => ({
+const row = (code: string, value: number | null, source = 'Example source', date = '20 Nov 2026'): SheetRow => ({
   code,
   value,
   source,
@@ -13,7 +13,7 @@ describe('the group numbers sheet', () => {
   it("a row with a number and a source replaces the code's value", () => {
     const r = applySheet(DEFAULTS, [row('batteryPrice_eurPerKWh', 600)]);
     expect(r.params.batteryPrice_eurPerKWh).toBe(600);
-    expect(r.supplied.batteryPrice_eurPerKWh).toEqual({ source: 'Quote from Corvus, 20 Nov 2026', date: '20 Nov 2026', assumption: false });
+    expect(r.supplied.batteryPrice_eurPerKWh).toEqual({ source: 'Example source', date: '20 Nov 2026', assumption: false });
     expect(r.skipped).toEqual([]);
   });
 
@@ -112,7 +112,7 @@ describe('the group numbers sheet, as typed', () => {
   const gviz = (cells: string) => `google.visualization.Query.setResponse({"status":"ok","table":{"rows":[${cells}]}});`;
 
   it('a percentage typed with a % sign counts as the number typed', () => {
-    const text = gviz('{"c":[{"v":0.15,"f":"15%"},{"v":"Lemvig email"},null,null,null,null,null,{"v":"grant_pct"}]}');
+    const text = gviz('{"c":[{"v":0.15,"f":"15%"},{"v":"Example source"},null,null,null,null,null,{"v":"grant_pct"}]}');
     expect(rowsFromGviz(text)[0].value).toBe(15);
   });
 

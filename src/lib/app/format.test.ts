@@ -254,9 +254,9 @@ describe('the Emergency sheet lines', () => {
 
 describe('prices from the group sheet', () => {
   it("a price from the sheet shows the sheet's source as its basis", () => {
-    const applied = applySheet(DEFAULTS, [{ code: 'batteryPrice_eurPerKWh', value: 600, source: 'Quote from Corvus, 20 Nov 2026', date: '20 Nov 2026' }]);
+    const applied = applySheet(DEFAULTS, [{ code: 'batteryPrice_eurPerKWh', value: 600, source: 'Example source', date: '20 Nov 2026' }]);
     const battery = priceInputs(applied.params, assumptionsFor(applied.params, applied.supplied)).find((f) => f.label === 'Battery price');
-    expect(battery).toMatchObject({ known: true, value: '€600 per kWh', basis: 'Quote from Corvus, 20 Nov 2026 (20 Nov 2026)' });
+    expect(battery).toMatchObject({ known: true, value: '€600 per kWh', basis: 'Example source (20 Nov 2026)' });
   });
 });
 
