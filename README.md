@@ -4,7 +4,7 @@ A simulator for electrifying M/F Kanalen, the double-ended car ferry between Thy
 real day of service trip by trip and shows whether a bigger battery and one fast charger at Thybor√∏n can carry
 the ferry, and what that costs in weight, charging time, diesel and money. It is drawn like the ferry's own
 general-arrangement drawing and runs entirely in the browser, so the site is a static page, hosted on Vercel.
-Built by DTU Innovation Pilot group 15 for Lemvig Kommune. The figures are estimates, not official numbers.
+Built by [DTU Innovation Pilot group 15](#who-made-it) for Lemvig Kommune. The figures are estimates, not official numbers.
 
 **Live:** <https://kanalen-sim.vercel.app>, built from the `production` branch. Work goes to `main`, which Vercel builds as a preview; `git push origin main:production` puts it live. See [docs/deployment.md](docs/deployment.md).
 
@@ -65,7 +65,7 @@ node scripts/screenshot.mjs <waitMs> <w> <h> <url> <out.png> [<url> <out.png> ‚Ä
 | [docs/deployment.md](docs/deployment.md) | publish the site, or see what happens when the map service is down |
 | [docs/decisions.md](docs/decisions.md) | know why things are the way they are, and what was left out on purpose |
 | [docs/backlog.md](docs/backlog.md) | see the bugs, changes, ideas and missing numbers the group has noted |
-| [docs/open-source.md](docs/open-source.md) | know what publishing the code as open source would take: the licence, third-party terms, what's private, and whose consent it needs |
+| [docs/open-source.md](docs/open-source.md) | know what publishing the code as open source takes: the licence, crediting the software and data it uses, what the repository holds, and how the docs get split |
 
 [CLAUDE.md](CLAUDE.md) is the short version for AI coding assistants. Every number the model uses is in
 `src/lib/model/defaults.ts`, each with its source. A number without a source stays `null` there, and the
@@ -88,3 +88,14 @@ the Open Waters sea chart (depth shading, contours, soundings, buoys and lights)
 loaded, the map switches to OpenFreeMap with the OpenSeaMap seamarks on top and says so. If that fails too, or
 the browser has no WebGL, the map shows a quiet "Map unavailable" and the rest of the sheet keeps working. The
 depth profile needs the sea chart, so on the fallback it says it is unavailable.
+
+## Who made it
+
+DTU Innovation Pilot group 15, autumn 2026:
+
+- Casper Sponholtz Lindberg Eriksen
+- Christian Nikolai Parmo Olesen
+- Christian Seestern Hyllested
+- Christopher Norrbohm
+- Emil Johannes Gantzel Gungaard
+- Gustav Pemann Berg
