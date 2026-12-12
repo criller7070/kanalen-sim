@@ -65,6 +65,7 @@ node scripts/screenshot.mjs <waitMs> <w> <h> <url> <out.png> [<url> <out.png> â€
 | [docs/deployment.md](docs/deployment.md) | publish the site, or see what happens when the map service is down |
 | [docs/decisions.md](docs/decisions.md) | know why things are the way they are, and what was left out on purpose |
 | [docs/backlog.md](docs/backlog.md) | see the bugs, changes, ideas and missing numbers the group has noted |
+| [docs/open-source.md](docs/open-source.md) | know what publishing the code as open source would take: the licence, third-party terms, what's private, and whose consent it needs |
 
 [CLAUDE.md](CLAUDE.md) is the short version for AI coding assistants. Every number the model uses is in
 `src/lib/model/defaults.ts`, each with its source. A number without a source stays `null` there, and the
