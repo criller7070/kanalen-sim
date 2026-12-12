@@ -99,3 +99,5 @@ DTU Innovation Pilot group 15, autumn 2026:
 - Christopher Norrbohm
 - Emil Johannes Gantzel Gungaard
 - Gustav Pemann Berg
+
+The code is under the [MIT licence](LICENSE).

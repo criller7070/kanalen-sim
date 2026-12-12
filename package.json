@@ -1,6 +1,7 @@
 {
   "name": "kanalen-sim",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "description": "Kanalen ferry simulator – DTU Innovation Pilot group 15",
