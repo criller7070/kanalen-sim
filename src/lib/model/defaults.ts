@@ -2,7 +2,7 @@
  * SINGLE SOURCE OF TRUTH for every number in the Kanalen simulator (spec of 11 Nov 2026).
  *
  * Change a number here and the sheets and the tests follow. Every value carries a comment naming its
- * source (the full list, with links, is in docs/sources.md):
+ * source (the Assumptions & sources sheet shows them all):
  *
  *   [tek]      Drive: "Teknisk information til prototype" (the group's technical notes)
  *   [spec]     Drive: "Kanalan teknisk specifikation"
@@ -94,7 +94,7 @@ export interface Params {
   aggerOffset_min: number;
   nonStopDays: number;
 
-  // 5. Economy. Every price is null until it has a source (CLAUDE.md rule 2).
+  // 5. Economy. Every price is null until it has a source.
   baselineDiesel_L: number;
   baselineEnergy_MWh: number;
   litresPerKWh: number;
@@ -490,7 +490,7 @@ const BASE: Params = {
   carsPerYear: 60_000,
 
   // Every price below is UNKNOWN until it has a source: null, and the UI shows "Unknown". The v2 spreadsheet's guesses
-  // are not sources (the group, 18 Nov 2026); docs/decisions.md records what they were. Who can supply each one is in
+  // are not sources (the group, 18 Nov 2026). Who can supply each one is in
   // assumptions.ts (`confirmWith`).
   /** UNKNOWN: the battery price per kWh (Corvus). */
   batteryPrice_eurPerKWh: null,

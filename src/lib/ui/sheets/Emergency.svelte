@@ -1,7 +1,7 @@
 <!--
   The Emergency sheet (spec §10): what the rules require, the diesel-only endurance against the group's target,
   and the battery's reserve for an unscheduled crossing. It claims no compliance: anything without data reads
-  "Not verified", and the sheet says it is not a regulatory assessment (CLAUDE.md rule 9).
+  "Not verified", and the sheet says it is not a regulatory assessment.
 -->
 <script lang="ts">
   import { app } from '$lib/app/state.svelte';

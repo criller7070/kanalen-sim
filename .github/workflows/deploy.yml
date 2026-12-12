@@ -1,6 +1,6 @@
 name: CI
 
-# Vercel publishes the site from `production` and previews `main` (docs/deployment.md).
+# Vercel publishes the site from `production` and previews `main` (CONTRIBUTING.md).
 # This workflow only proves every push and pull request still tests, type-checks and builds.
 
 on:

@@ -84,7 +84,7 @@ export function differences(a: Summary, b: Summary): Difference[] {
   ];
 }
 
-/** A half's key numbers: battery, charging and speed. Today's cable charges overnight only (CLAUDE.md rule 6). */
+/** A half's key numbers: battery, charging and speed. Today's cable charges overnight only. */
 export function scenarioLine(p: Params): string {
   const maker = p.moduleType === 'pbes-power65' ? 'PBES' : 'Corvus';
   const charge = p.daytimeCharging ? `${Math.round(p.charger_kW)} kW charger at Thyborøn` : `${Math.round(p.charger_kW)} kW cable, overnight only`;

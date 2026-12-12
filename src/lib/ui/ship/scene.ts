@@ -1,6 +1,6 @@
 /**
  * What the ship drawing shows at a moment: the charging arm, the power flow, propellers, cars and exhaust, all
- * read from `stateAt(day, t)` so the picture never disagrees with the numbers (CLAUDE.md rule 4).
+ * read from `stateAt(day, t)` so the picture never disagrees with the numbers.
  */
 import type { DayResult, LiveState } from '../../model/day';
 import type { ScheduleRow } from '../../model/schedule';

@@ -2,7 +2,7 @@
   The Economy sheet (spec §9), left to right: the estimates that need no price, each with what it is worked out from;
   every price the business case needs, "Unknown – ask …" until it has a source; and the business case itself, with the
   break-even chart once everything but the battery and diesel prices has a source. Unknown stays unknown: nothing here
-  substitutes a price (CLAUDE.md rule 2).
+  substitutes a price.
 -->
 <script lang="ts">
   import { app } from '$lib/app/state.svelte';

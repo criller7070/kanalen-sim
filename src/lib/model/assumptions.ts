@@ -231,7 +231,7 @@ const listFor = (p: Params): Assumption[] => [
   { group: 'Weight and draught', key: 'maxPayload_t', label: 'Payload', value: `About ${p.maxPayload_t} t`, source: LEMVIG, status: 'source' },
   { group: 'Weight and draught', key: 'trimWater_t', label: 'Trim water', value: `About ${SHIP.trimWater_t} t, only shifted between tanks, never a saving`, source: LEMVIG, status: 'source' },
 
-  // --- Economy (all ex VAT). A price is "Unknown" until it has a source (CLAUDE.md rule 2). ---
+  // --- Economy (all ex VAT). A price is "Unknown" until it has a source. ---
   { group: ECONOMY, key: 'carsPerYear', label: 'Cars a year', value: thousands(p.carsPerYear), source: LEMVIG, status: 'source' },
   {
     group: ECONOMY,

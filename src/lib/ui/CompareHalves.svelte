@@ -1,7 +1,7 @@
 <!--
   Compare (spec §6.5): two hard halves, A above B, each with its own small verdict, key numbers and the ship
   at that minute; the difference line between them. Both sail B's day and weather and share the one clock.
-  Only B's verdict is the navy plate; A's is outlined, so the sheet keeps one reversed plate (CLAUDE.md rule 7).
+  Only B's verdict is the navy plate; A's is outlined, so the sheet keeps one reversed plate.
 -->
 <script lang="ts">
   import { app } from '$lib/app/state.svelte';

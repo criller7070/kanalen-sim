@@ -29,7 +29,7 @@ export const signed = (x: number, f: (x: number) => string) => (x > 0 ? `+${f(x)
 
 /**
  * A figure that may be unknown (a null price) or meaningless (Infinity, NaN): "Unknown – {reason}" instead of
- * "NaN kr", "null" or "∞". Unknown stays unknown (CLAUDE.md rule 2).
+ * "NaN kr", "null" or "∞". Unknown stays unknown.
  */
 export function fmtMaybe(x: number | null, f: (n: number) => string, reason: string): string {
   return x === null || !Number.isFinite(x) ? `Unknown – ${reason}` : f(x);

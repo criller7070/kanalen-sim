@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  /** The disclaimer every sheet carries. Verbatim: CLAUDE.md rule 10. */
+  /** The disclaimer every sheet carries. Keep it word for word. */
   export const FOOTER = 'Prototype by DTU Innovation Pilot group 15 for Lemvig Kommune · estimates, not official figures.';
 </script>
 

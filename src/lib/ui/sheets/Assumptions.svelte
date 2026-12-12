@@ -12,8 +12,7 @@
   const groups = GROUPS.map((g) => ({ name: g, rows: SITE_ASSUMPTIONS.filter((a) => a.group === g) }));
 
   const noteKeys: Note[] = [
-    { n: 1, text: "Every value is read from the model's defaults.ts, or from the group's numbers sheet where it has one" },
-    { n: 2, text: 'Where each source wins over another: docs/sources.md' }
+    { n: 1, text: "Every value is read from the model's defaults.ts, or from the group's numbers sheet where it has one" }
   ];
 </script>
 
@@ -85,7 +84,7 @@
         </dl>
       </section>
       <section aria-labelledby="as-limits">
-        <h2 id="as-limits" class="lbl">What the model does not do<sup class="ref">2</sup></h2>
+        <h2 id="as-limits" class="lbl">What the model does not do</h2>
         <ul>
           {#each SITE_LIMITATIONS as l (l)}<li>{l}</li>{/each}
         </ul>

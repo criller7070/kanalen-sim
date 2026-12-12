@@ -13,3 +13,8 @@ vite.config.*.timestamp-*
 .superpowers/
 .impeccable/
 .playwright-mcp/
+
+# Working notes for the developers and Claude: kept locally, not published
+/docs/
+/CLAUDE.md
+/PRODUCT.md
