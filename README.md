@@ -8,7 +8,7 @@ the ferry, and what that costs in weight, charging time, diesel and money.
 
 Built by [DTU Innovation Pilot group 15](#who-made-it) in autumn 2026 for Lemvig Kommune, which owns the ferry.
 It is a student prototype: the figures are estimates, not official numbers, and it is not a regulatory
-assessment. The project is finished, and the group no longer works on it.
+assessment.
 
 ## Using it
 

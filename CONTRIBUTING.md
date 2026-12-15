@@ -1,8 +1,7 @@
 # Contributing
 
-The simulator was built in autumn 2026 as a DTU student project, and it is finished. The group doesn't plan
-more changes and may not answer issues or pull requests. You're welcome to copy it and build on it under the
-[MIT licence](LICENSE).
+The simulator was built in autumn 2026 as a DTU student project. You're welcome to copy it and build on it
+under the [MIT licence](LICENSE).
 
 ## Set up
 
